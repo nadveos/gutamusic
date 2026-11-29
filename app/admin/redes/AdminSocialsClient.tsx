@@ -41,6 +41,8 @@ export const AdminSocialsClient: React.FC<AdminSocialsClientProps> = ({ initialS
   // Estado de Rotación Automática de Playlist Oficial de Spotify
   const [spotifyStatus, setSpotifyStatus] = useState<{
     connected: boolean;
+    isConnected?: boolean;
+    connectedUser?: string;
     playlistId: string;
     redirectUri: string;
     lastRotationAt?: string;
@@ -55,7 +57,10 @@ export const AdminSocialsClient: React.FC<AdminSocialsClientProps> = ({ initialS
       const res = await fetch('/api/spotify/rotate-playlist', { cache: 'no-store' });
       const data = await res.json();
       if (data.success) {
-        setSpotifyStatus(data);
+        setSpotifyStatus({
+          ...data,
+          connected: Boolean(data.connected ?? data.isConnected),
+        });
       }
     } catch {
       // ignore
@@ -66,7 +71,7 @@ export const AdminSocialsClient: React.FC<AdminSocialsClientProps> = ({ initialS
     fetchSpotifyRotationStatus();
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
-      if (params.get('spotify_connected') === '1') {
+      if (params.get('spotify') === 'connected' || params.get('spotify_connected') === '1') {
         const tracks = params.get('tracks');
         setNotification({
           type: 'success',
@@ -91,9 +96,12 @@ export const AdminSocialsClient: React.FC<AdminSocialsClientProps> = ({ initialS
       });
       const data = await res.json();
       if (data.success) {
+        const raulCount = data.raulDomingoTracks ?? data.raulTracksCount ?? 0;
+        const rotatedCount = data.rotatedArtistsCount ?? data.rotatedSiteArtistsCount ?? 0;
+        const carlosCount = data.carlosYoelTracks ?? data.carlosTracksCount ?? 0;
         setNotification({
           type: 'success',
-          text: `¡Playlist Oficial rotada en Spotify! (${data.totalTracks} canciones: ${data.raulTracksCount} de Raúl Domingo fijas arriba + ${data.rotatedSiteArtistsCount} de artistas GUTA + ${data.carlosTracksCount} de Carlos Yoel Moreno).`,
+          text: `¡Playlist Oficial rotada en Spotify! (${data.totalTracks} canciones: ${raulCount} de Raúl Domingo fijas arriba + ${rotatedCount} artistas GUTA + ${carlosCount} de Carlos Yoel Moreno).`,
         });
         await fetchSpotifyRotationStatus();
       } else {
@@ -283,7 +291,9 @@ export const AdminSocialsClient: React.FC<AdminSocialsClientProps> = ({ initialS
                       : 'bg-[#e6cca0]/15 text-[#e6cca0] border-[#e6cca0]/30'
                   }`}
                 >
-                  {spotifyStatus?.connected ? '● OAuth Conectado' : '○ Pendiente Vincular (1 única vez)'}
+                  {spotifyStatus?.connected
+                    ? `● OAuth Conectado${spotifyStatus.connectedUser ? ` (${spotifyStatus.connectedUser})` : ''}`
+                    : '○ Pendiente Vincular (1 única vez)'}
                 </span>
               </div>
               <p className="text-xs text-[#9ca3af] mt-0.5">

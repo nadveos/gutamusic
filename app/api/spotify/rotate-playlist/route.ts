@@ -13,9 +13,20 @@ export const dynamic = 'force-dynamic';
  */
 export async function GET() {
   const status = await getLastRotationSummary();
+  const lr = status.lastRotation;
+  const lastRotationSummary = lr
+    ? `${lr.totalTracks} canciones (${lr.raulDomingoTracks} de Raúl Domingo #1 + ${lr.rotatedArtistsCount} artistas GUTA + ${lr.carlosYoelTracks} de Carlos Yoel Moreno)${
+        lr.rotatedAt ? ` · ${new Date(lr.rotatedAt).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' })}` : ''
+      }`
+    : undefined;
+
   return NextResponse.json({
     success: true,
+    connected: status.isConnected,
     redirectUri: getSpotifyRedirectUri(),
+    lastRotationAt: lr?.rotatedAt,
+    lastRotationSummary,
+    lastArtistsOrder: lr?.artistsIncluded || [],
     ...status,
   });
 }
