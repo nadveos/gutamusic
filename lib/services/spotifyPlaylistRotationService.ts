@@ -31,7 +31,13 @@ export function getSpotifyRedirectUri(): string {
 }
 
 export function getSpotifyAuthorizeUrl(): string {
-  const scopes = ['playlist-modify-public', 'playlist-modify-private', 'playlist-read-private'];
+  const scopes = [
+    'playlist-modify-public',
+    'playlist-modify-private',
+    'playlist-read-private',
+    'playlist-read-collaborative',
+    'user-read-private',
+  ];
   const params = new URLSearchParams({
     client_id: SPOTIFY_CLIENT_ID,
     response_type: 'code',
@@ -317,7 +323,7 @@ export async function rotateOfficialSpotifyPlaylist(): Promise<PlaylistRotationS
     const currentFriendUris: string[] = [];
     try {
       const plRes = await fetch(
-        `https://api.spotify.com/v1/playlists/${PLAYLIST_ID}/tracks?market=AR&limit=100`,
+        `https://api.spotify.com/v1/playlists/${PLAYLIST_ID}/items?market=AR&limit=100`,
         {
           headers: { Authorization: `Bearer ${ownerToken}` },
           cache: 'no-store',
@@ -326,7 +332,7 @@ export async function rotateOfficialSpotifyPlaylist(): Promise<PlaylistRotationS
       if (plRes.ok) {
         const plData = await plRes.json();
         for (const item of plData?.items || []) {
-          const track = item?.track;
+          const track = item?.item || item?.track;
           if (!track?.uri) continue;
           const artistNames: string[] = (track.artists || []).map((a: any) =>
             String(a?.name || '').toLowerCase()
@@ -531,9 +537,9 @@ export async function rotateOfficialSpotifyPlaylist(): Promise<PlaylistRotationS
       };
     }
 
-    // 6. Actualizar la Playlist Oficial en Spotify (PUT reemplaza el orden con la nueva rotación)
+    // 6. Actualizar la Playlist Oficial en Spotify (PUT /items reemplaza el orden con la nueva rotación)
     const putRes = await fetch(
-      `https://api.spotify.com/v1/playlists/${PLAYLIST_ID}/tracks`,
+      `https://api.spotify.com/v1/playlists/${PLAYLIST_ID}/items`,
       {
         method: 'PUT',
         headers: {
