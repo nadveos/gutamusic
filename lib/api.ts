@@ -1,7 +1,31 @@
 import { Artist, ArtistAiLevel, EphemerisItem, Interview, VideoItem, AgendaEvent, GenreType, PressNote, AlliancePartner, AllianceSector, OfficialSocialsSettings } from './types';
 
-function normalizeAiLevel(raw?: any): ArtistAiLevel {
+const KNOWN_FULL_AI_ARTISTS = new Set([
+  'proyect404',
+  'project404',
+  'proyect 404',
+  'project 404',
+  'andres quintana',
+  'aresyta',
+  'songs 4 valery',
+  'songs4valery',
+  'leo girelo',
+]);
+
+function normalizeArtistNameKey(name?: string): string {
+  return (name || '')
+    .toLowerCase()
+    .trim()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ');
+}
+
+function normalizeAiLevel(raw?: any, stageName?: string): ArtistAiLevel {
   if (raw === 'assisted' || raw === 'full_ai' || raw === 'none') return raw;
+  if (stageName && KNOWN_FULL_AI_ARTISTS.has(normalizeArtistNameKey(stageName))) {
+    return 'full_ai';
+  }
   return 'none';
 }
 import { DEFAULT_OFFICIAL_SOCIALS, buildSocialUrl } from './socialUtils';
@@ -112,7 +136,7 @@ export class MusicDataService {
           quotes: r.quotes || '',
           createdDate: r.createdDate || r.created?.split(' ')[0] || '',
           likesCount: typeof r.likesCount === 'number' ? r.likesCount : (parseInt(r.likesCount, 10) || 0),
-          aiLevel: normalizeAiLevel(r.aiLevel || r.socials?.aiLevel),
+          aiLevel: normalizeAiLevel(r.aiLevel || r.socials?.aiLevel, r.stageName),
         }));
 
         if (filters?.featured !== undefined) {
@@ -330,7 +354,7 @@ export class MusicDataService {
           createdDate: record.createdDate || record.created?.split(' ')[0] || '',
           likesCount: typeof record.likesCount === 'number' ? record.likesCount : (parseInt(record.likesCount, 10) || 0),
           monthlyListeners: record.monthlyListeners || '',
-          aiLevel: normalizeAiLevel(record.aiLevel || record.socials?.aiLevel),
+          aiLevel: normalizeAiLevel(record.aiLevel || record.socials?.aiLevel, record.stageName),
         };
       }
     } catch (e) {

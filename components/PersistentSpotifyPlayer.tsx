@@ -31,6 +31,9 @@ export const PersistentSpotifyPlayer: React.FC<PersistentSpotifyPlayerProps> = (
   const pathname = usePathname();
   const defaultUrl = `https://open.spotify.com/embed/playlist/${playlistId}?utm_source=generator&theme=0`;
   const defaultTitle = 'Playlist GUTA en reproducción';
+  const aiPlaylistId = process.env.NEXT_PUBLIC_SPOTIFY_AI_PLAYLIST_ID || '5HNrQyuCMkysSsDhyY5yza';
+  const aiPlaylistUrl = `https://open.spotify.com/embed/playlist/${aiPlaylistId}?utm_source=generator&theme=0`;
+  const aiPlaylistTitle = 'Playlist Música IA — GUTA';
 
   // Fuente activa que persiste en el mini-reproductor flotante al navegar por toda la web
   const [activeSource, setActiveSource] = useState<{ url: string; title: string }>(() => ({
@@ -213,7 +216,8 @@ export const PersistentSpotifyPlayer: React.FC<PersistentSpotifyPlayerProps> = (
   const isActiveDockedInPage = Boolean(
     !isHiddenRoute && pageSlot && pageSlot.inView && pageSlot.url === activeSource.url
   );
-  const isPlayingCustomArtist = activeSource.url !== defaultUrl;
+  const isPlayingCustomArtist = activeSource.url !== defaultUrl && activeSource.url !== aiPlaylistUrl;
+  const isPlayingAiPlaylist = activeSource.url === aiPlaylistUrl;
 
   return (
     <>
@@ -232,7 +236,11 @@ export const PersistentSpotifyPlayer: React.FC<PersistentSpotifyPlayerProps> = (
             className="text-[11px] font-bold tracking-wider uppercase text-[#e6cca0] group-hover:text-[#f3f1ec] select-none max-h-[140px] truncate"
             style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
           >
-            {isPlayingCustomArtist ? activeSource.title : 'Playlist GUTA'}
+            {isPlayingAiPlaylist
+              ? 'Playlist Música IA'
+              : isPlayingCustomArtist
+              ? activeSource.title
+              : 'Playlist GUTA'}
           </span>
           <ChevronLeft className="w-3.5 h-3.5 text-[#aba79e] group-hover:text-[#f3f1ec] group-hover:-translate-x-0.5 transition-transform shrink-0" />
         </button>
@@ -281,61 +289,89 @@ export const PersistentSpotifyPlayer: React.FC<PersistentSpotifyPlayerProps> = (
 
         return (
           <div key={inst.createdAt} style={containerStyle} className={containerClass}>
-            {/* Barra superior de control solo visible en modo Mini Reproductor desplegado */}
+            {/* Barra superior de control + selector rápido Oficial / 100% IA en modo desplegado */}
             {isFloatingMini && (
-              <div className="flex items-center justify-between gap-2 px-2 pb-1.5 mb-1 border-b border-[#252834] text-[11px]">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <span className="w-2 h-2 rounded-full bg-[#1DB954] animate-pulse shrink-0" />
-                  <span className="font-bold text-[#f3f1ec] truncate" title={inst.title}>
-                    {inst.title}
-                  </span>
-                </div>
+              <div className="space-y-1.5 px-2 pb-1.5 mb-1 border-b border-[#252834] text-[11px]">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="w-2 h-2 rounded-full bg-[#1DB954] animate-pulse shrink-0" />
+                    <span className="font-bold text-[#f3f1ec] truncate" title={inst.title}>
+                      {inst.title}
+                    </span>
+                  </div>
 
-                <div className="flex items-center gap-1 shrink-0">
-                  {isPlayingCustomArtist && (
+                  <div className="flex items-center gap-1 shrink-0">
+                    {isPlayingCustomArtist && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setActiveSource({
+                            url: defaultUrl,
+                            title: defaultTitle,
+                          })
+                        }
+                        className="px-1.5 py-0.5 rounded bg-[#20222b] hover:bg-[#2a2d3a] text-[#1DB954] text-[10px] font-semibold flex items-center gap-1 transition-colors cursor-pointer"
+                        title="Volver a la Playlist Oficial GUTA"
+                      >
+                        <RotateCcw className="w-2.5 h-2.5" />
+                        <span>Oficial</span>
+                      </button>
+                    )}
+
                     <button
                       type="button"
-                      onClick={() =>
-                        setActiveSource({
-                          url: defaultUrl,
-                          title: defaultTitle,
-                        })
-                      }
-                      className="px-1.5 py-0.5 rounded bg-[#20222b] hover:bg-[#2a2d3a] text-[#1DB954] text-[10px] font-semibold flex items-center gap-1 transition-colors cursor-pointer"
-                      title="Volver a la Playlist Oficial GUTA"
+                      onClick={() => setIsExpandedInMini((prev) => !prev)}
+                      className="px-2 py-0.5 rounded bg-[#20222b] hover:bg-[#2a2d3a] text-[#e6cca0] text-[10px] font-semibold flex items-center gap-1 transition-colors cursor-pointer"
+                      title={isExpandedInMini ? 'Modo barra compacta' : 'Ver lista de canciones'}
                     >
-                      <RotateCcw className="w-2.5 h-2.5" />
-                      <span>Playlist GUTA</span>
+                      {isExpandedInMini ? (
+                        <>
+                          <ChevronDown className="w-3 h-3" />
+                          <span>Compactar</span>
+                        </>
+                      ) : (
+                        <>
+                          <ChevronUp className="w-3 h-3" />
+                          <span>Lista</span>
+                        </>
+                      )}
                     </button>
-                  )}
 
+                    <button
+                      type="button"
+                      onClick={() => setIsMinimizedToPill(true)}
+                      className="px-1.5 py-0.5 rounded bg-[#20222b] hover:bg-[#2a2d3a] text-[#aba79e] hover:text-[#f3f1ec] text-[10px] font-semibold flex items-center gap-0.5 transition-colors cursor-pointer"
+                      title="Ocultar en solapa lateral (la música sigue sonando)"
+                      aria-label="Ocultar en solapa lateral"
+                    >
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Selector compacto de playlists dentro de la misma solapa (sin recargar la Home) */}
+                <div className="flex items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={() => setIsExpandedInMini((prev) => !prev)}
-                    className="px-2 py-0.5 rounded bg-[#20222b] hover:bg-[#2a2d3a] text-[#e6cca0] text-[10px] font-semibold flex items-center gap-1 transition-colors cursor-pointer"
-                    title={isExpandedInMini ? 'Modo barra compacta' : 'Ver lista de canciones'}
+                    onClick={() => setActiveSource({ url: defaultUrl, title: defaultTitle })}
+                    className={`flex-1 py-1 px-2 rounded-lg text-[10px] font-bold transition-colors cursor-pointer ${
+                      activeSource.url === defaultUrl
+                        ? 'bg-[#1DB954]/20 text-[#4ade80] border border-[#1DB954]/50'
+                        : 'bg-[#1b1d24] text-[#8c887f] hover:text-[#f3f1ec] border border-[#2a2d38]'
+                    }`}
                   >
-                    {isExpandedInMini ? (
-                      <>
-                        <ChevronDown className="w-3 h-3" />
-                        <span>Compactar</span>
-                      </>
-                    ) : (
-                      <>
-                        <ChevronUp className="w-3 h-3" />
-                        <span>Lista</span>
-                      </>
-                    )}
+                    🎵 Playlist Oficial
                   </button>
-
                   <button
                     type="button"
-                    onClick={() => setIsMinimizedToPill(true)}
-                    className="px-1.5 py-0.5 rounded bg-[#20222b] hover:bg-[#2a2d3a] text-[#aba79e] hover:text-[#f3f1ec] text-[10px] font-semibold flex items-center gap-0.5 transition-colors cursor-pointer"
-                    title="Ocultar en solapa lateral (la música sigue sonando)"
-                    aria-label="Ocultar en solapa lateral"
+                    onClick={() => setActiveSource({ url: aiPlaylistUrl, title: aiPlaylistTitle })}
+                    className={`flex-1 py-1 px-2 rounded-lg text-[10px] font-bold transition-colors cursor-pointer ${
+                      isPlayingAiPlaylist
+                        ? 'bg-[#06b6d4]/20 text-[#67e8f9] border border-[#06b6d4]/50'
+                        : 'bg-[#1b1d24] text-[#8c887f] hover:text-[#f3f1ec] border border-[#2a2d38]'
+                    }`}
                   >
-                    <ChevronRight className="w-3.5 h-3.5" />
+                    🤖 Playlist Música IA
                   </button>
                 </div>
               </div>

@@ -17,12 +17,45 @@ const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://guta.musica.ar').
 );
 const PLAYLIST_ID =
   process.env.NEXT_PUBLIC_SPOTIFY_PLAYLIST_ID || '5eprX7q6HoedI2nnnHEE2H';
+const AI_PLAYLIST_ID =
+  process.env.NEXT_PUBLIC_SPOTIFY_AI_PLAYLIST_ID || '5HNrQyuCMkysSsDhyY5yza';
 
 // ID oficial en Spotify de Raúl Domingo (Prioridad #1 fija al tope de la playlist)
 const RAUL_DOMINGO_SPOTIFY_ID = '0AMd5Lv1a9CTAdLfbIkf8F';
 // Artista amigo invitado que se mantiene siempre en la rotación aunque no tenga ficha en el sitio
 const PROTECTED_FRIEND_ARTIST_NAME = 'Carlos Yoel Moreno';
 
+// Artistas 100% IA que quedan excluidos de la Playlist Oficial (tendrán su propia playlist IA)
+const KNOWN_FULL_AI_ARTISTS = new Set([
+  'proyect404',
+  'project404',
+  'proyect 404',
+  'project 404',
+  'andres quintana',
+  'aresyta',
+  'songs 4 valery',
+  'songs4valery',
+  'leo girelo',
+]);
+
+function isFullAiArtist(artist: any): boolean {
+  const explicit = artist?.aiLevel || artist?.socials?.aiLevel;
+  if (explicit === 'full_ai') return true;
+  if (explicit === 'none' || explicit === 'assisted') return false;
+  const key = String(artist?.stageName || '')
+    .toLowerCase()
+    .trim()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ');
+  return KNOWN_FULL_AI_ARTISTS.has(key);
+}
+
+function isAiPlaylistArtist(artist: any): boolean {
+  const explicit = artist?.aiLevel || artist?.socials?.aiLevel;
+  if (explicit === 'assisted' || explicit === 'full_ai') return true;
+  return isFullAiArtist(artist);
+}
 const OAUTH_SETTINGS_KEY = 'spotify_playlist_oauth';
 const ROTATION_LOG_KEY = 'spotify_playlist_rotation_log';
 
@@ -262,6 +295,8 @@ export interface PlaylistRotationSummary {
   carlosYoelTracks: number;
   rotatedArtistsCount: number;
   artistsIncluded: string[];
+  aiPlaylistTracks?: number;
+  aiArtistsIncluded?: string[];
   error?: string;
 }
 
@@ -366,7 +401,14 @@ export async function rotateOfficialSpotifyPlaylist(): Promise<PlaylistRotationS
       requestKey: null,
     });
     const approvedArtists = allArtists.filter(
-      (a) => !a.status || a.status === 'approved' || a.status === 'published'
+      (a) =>
+        (!a.status || a.status === 'approved' || a.status === 'published') &&
+        !isFullAiArtist(a)
+    );
+    const fullAiArtists = allArtists.filter(
+      (a) =>
+        (!a.status || a.status === 'approved' || a.status === 'published') &&
+        isAiPlaylistArtist(a)
     );
 
     // 3. PRIORIDAD #1: Raúl Domingo siempre encabezando la playlist
@@ -558,6 +600,87 @@ export async function rotateOfficialSpotifyPlaylist(): Promise<PlaylistRotationS
       throw new Error(`Spotify API respondió ${putRes.status}: ${errText}`);
     }
 
+    // 7. Sincronizar también la Playlist 100% IA (5HNrQyuCMkysSsDhyY5yza) con los tracks de artistas 100% IA
+    let aiPlaylistTracks = 0;
+    const aiArtistsIncluded: string[] = [];
+    try {
+      const aiUris: string[] = [];
+      for (const art of fullAiArtists) {
+        const spUrl = (art.socials?.spotify || '').trim();
+        const artistId = extractSpotifyArtistId(spUrl);
+        const albumIdFromSocial = extractSpotifyAlbumId(spUrl);
+        const trackIdFromSocial = extractSpotifyTrackId(spUrl);
+        const bucketUris: string[] = [];
+
+        if (trackIdFromSocial) {
+          bucketUris.push(`spotify:track:${trackIdFromSocial}`);
+        } else if (artistId && readToken) {
+          const top = await getArtistTopTrackUris(artistId, readToken, 2);
+          for (const u of top.uris) {
+            if (!bucketUris.includes(u)) bucketUris.push(u);
+          }
+        } else if (albumIdFromSocial && readToken) {
+          const alb = await getAlbumTrackUris(albumIdFromSocial, readToken, 2);
+          for (const u of alb.uris) {
+            if (!bucketUris.includes(u)) bucketUris.push(u);
+          }
+        }
+
+        if (bucketUris.length === 0 && Array.isArray(art.discography) && readToken) {
+          for (const d of art.discography) {
+            if (bucketUris.length >= 2) break;
+            const dUrl = d?.spotifyUrl || '';
+            const dTrk = extractSpotifyTrackId(dUrl);
+            const dAlb = extractSpotifyAlbumId(dUrl);
+            const dArt = extractSpotifyArtistId(dUrl);
+            if (dTrk) {
+              const u = `spotify:track:${dTrk}`;
+              if (!bucketUris.includes(u)) bucketUris.push(u);
+            } else if (dAlb) {
+              const alb = await getAlbumTrackUris(dAlb, readToken, 2);
+              for (const u of alb.uris) {
+                if (!bucketUris.includes(u)) bucketUris.push(u);
+              }
+            } else if (dArt) {
+              const top = await getArtistTopTrackUris(dArt, readToken, 2);
+              for (const u of top.uris) {
+                if (!bucketUris.includes(u)) bucketUris.push(u);
+              }
+            }
+          }
+        }
+
+        if (bucketUris.length > 0) {
+          aiArtistsIncluded.push(art.stageName || 'Proyecto IA');
+          for (const u of bucketUris) {
+            if (!aiUris.includes(u)) aiUris.push(u);
+          }
+        }
+      }
+
+      if (aiUris.length > 0) {
+        const aiPutRes = await fetch(
+          `https://api.spotify.com/v1/playlists/${AI_PLAYLIST_ID}/items`,
+          {
+            method: 'PUT',
+            headers: {
+              Authorization: `Bearer ${ownerToken}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ uris: aiUris.slice(0, 100) }),
+            cache: 'no-store',
+          }
+        );
+        if (aiPutRes.ok) {
+          aiPlaylistTracks = Math.min(aiUris.length, 100);
+        } else {
+          console.warn('⚠️ No se pudo actualizar Playlist 100% IA:', aiPutRes.status, await aiPutRes.text());
+        }
+      }
+    } catch (aiErr: any) {
+      console.warn('⚠️ Error sincronizando Playlist 100% IA:', aiErr?.message);
+    }
+
     const artistsIncluded = [
       ...(raulUris.length > 0 ? ['Raúl Domingo (#1 Prioridad)'] : []),
       ...rotatedBuckets.map((b) => b.artistName),
@@ -571,6 +694,8 @@ export async function rotateOfficialSpotifyPlaylist(): Promise<PlaylistRotationS
       carlosYoelTracks: currentFriendUris.length,
       rotatedArtistsCount: artistsIncluded.length,
       artistsIncluded,
+      aiPlaylistTracks,
+      aiArtistsIncluded,
       rotationStep,
     };
 

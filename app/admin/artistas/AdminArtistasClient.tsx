@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Artist } from '../../../lib/types';
+import { Artist, ArtistAiLevel } from '../../../lib/types';
 import { pb } from '../../../lib/pocketbase';
 import { getWeeklyFeaturedStatus } from '../../../lib/services/featuredRotationService';
 import { AdminHeader } from '../../../components/admin/AdminHeader';
@@ -22,6 +22,7 @@ export const AdminArtistasClient: React.FC<AdminArtistasClientProps> = ({
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [isBulkDeleteOpen, setIsBulkDeleteOpen] = useState(false);
   const [isListCollapsed, setIsListCollapsed] = useState(false);
+  const [updatingAiId, setUpdatingAiId] = useState<string | null>(null);
   const [notification, setNotification] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   useEffect(() => {
@@ -63,6 +64,22 @@ export const AdminArtistasClient: React.FC<AdminArtistasClientProps> = ({
             quotes: r.quotes || '',
             createdDate: r.createdDate || r.created?.split(' ')[0] || '',
             likesCount: typeof r.likesCount === 'number' ? r.likesCount : (parseInt(r.likesCount, 10) || 0),
+            aiLevel: (() => {
+              const raw = r.aiLevel || r.socials?.aiLevel;
+              if (raw === 'none' || raw === 'assisted' || raw === 'full_ai') return raw;
+              const key = String(r.stageName || '')
+                .toLowerCase()
+                .trim()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/\s+/g, ' ');
+              if (
+                ['proyect404', 'project404', 'proyect 404', 'project 404', 'andres quintana', 'aresyta', 'songs 4 valery', 'songs4valery', 'leo girelo'].includes(key)
+              ) {
+                return 'full_ai' as ArtistAiLevel;
+              }
+              return 'none' as ArtistAiLevel;
+            })(),
           }));
           setArtists(mapped);
         }
@@ -86,6 +103,58 @@ export const AdminArtistasClient: React.FC<AdminArtistasClientProps> = ({
     setSelectedIds((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
     );
+  };
+
+  const handleUpdateAiLevel = async (ids: string[], aiLevel: ArtistAiLevel, labelName?: string) => {
+    if (ids.length === 0) return;
+    setUpdatingAiId(ids.length === 1 ? ids[0] : 'bulk');
+    setNotification(null);
+    try {
+      const res = await fetch('/api/admin/artists/ai-level', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids, aiLevel }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setNotification({
+          type: 'error',
+          text: data.error || 'No se pudo actualizar la clasificación de IA.',
+        });
+        return;
+      }
+
+      setArtists((prev) =>
+        prev.map((a) =>
+          ids.includes(a.id)
+            ? { ...a, aiLevel, socials: { ...(a.socials || {}), aiLevel } }
+            : a
+        )
+      );
+      if (ids.length > 1) setSelectedIds([]);
+
+      const levelLabel =
+        aiLevel === 'full_ai'
+          ? '🤖 100% IA (aislado de Home → /musica-ia)'
+          : aiLevel === 'assisted'
+          ? '✨ AI-Assisted (visible en Home con insignia)'
+          : '🎵 Orgánico / Humano';
+
+      setNotification({
+        type: 'success',
+        text:
+          ids.length === 1
+            ? `"${labelName || 'Artista'}" clasificado como ${levelLabel}.`
+            : `${data.updatedCount} artistas clasificados como ${levelLabel}.`,
+      });
+    } catch (err: any) {
+      setNotification({
+        type: 'error',
+        text: err?.message || 'Error de conexión al actualizar clasificación IA.',
+      });
+    } finally {
+      setUpdatingAiId(null);
+    }
   };
 
   const confirmDelete = async () => {
@@ -236,7 +305,31 @@ export const AdminArtistasClient: React.FC<AdminArtistasClientProps> = ({
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={updatingAiId === 'bulk'}
+              onClick={() => handleUpdateAiLevel(selectedIds, 'none')}
+              className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#aba79e] hover:text-[#f3f1ec] bg-[#1a1b22] hover:bg-[#252730] border border-[#31333e] transition-colors cursor-pointer disabled:opacity-50"
+            >
+              🎵 Orgánico
+            </button>
+            <button
+              type="button"
+              disabled={updatingAiId === 'bulk'}
+              onClick={() => handleUpdateAiLevel(selectedIds, 'assisted')}
+              className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#c4b5fd] bg-[#231e36] hover:bg-[#2d2645] border border-[#7c3aed]/50 transition-colors cursor-pointer disabled:opacity-50"
+            >
+              ✨ AI-Assisted
+            </button>
+            <button
+              type="button"
+              disabled={updatingAiId === 'bulk'}
+              onClick={() => handleUpdateAiLevel(selectedIds, 'full_ai')}
+              className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#67e8f9] bg-[#142530] hover:bg-[#1a3140] border border-[#06b6d4]/50 transition-colors cursor-pointer disabled:opacity-50"
+            >
+              🤖 100% IA
+            </button>
             <button
               type="button"
               onClick={() => setSelectedIds([])}
@@ -301,6 +394,7 @@ export const AdminArtistasClient: React.FC<AdminArtistasClientProps> = ({
                 <th className="py-3 px-3">Géneros</th>
                 <th className="py-3 px-3">Ubicación</th>
                 <th className="py-3 px-3">Discografía</th>
+                <th className="py-3 px-3">Clasificación IA</th>
                 <th className="py-3 px-3">Destacado</th>
                 <th className="py-3 px-4 text-right whitespace-nowrap min-w-[130px]">Acciones</th>
               </tr>
@@ -350,6 +444,31 @@ export const AdminArtistasClient: React.FC<AdminArtistasClientProps> = ({
                     </td>
                     <td className="py-3 px-3">
                       <span className="text-[#aba79e]">{artist.discography.length} lanzamientos</span>
+                    </td>
+                    <td className="py-3 px-3">
+                      <select
+                        value={artist.aiLevel || 'none'}
+                        disabled={updatingAiId === artist.id || updatingAiId === 'bulk'}
+                        onChange={(e) =>
+                          handleUpdateAiLevel(
+                            [artist.id],
+                            e.target.value as ArtistAiLevel,
+                            artist.stageName
+                          )
+                        }
+                        aria-label={`Clasificación IA de ${artist.stageName}`}
+                        className={`px-2 py-1 rounded-lg text-[11px] font-bold border focus:outline-none cursor-pointer transition-colors disabled:opacity-50 ${
+                          artist.aiLevel === 'full_ai'
+                            ? 'bg-[#142530] text-[#67e8f9] border-[#06b6d4]/50'
+                            : artist.aiLevel === 'assisted'
+                            ? 'bg-[#231e36] text-[#c4b5fd] border-[#7c3aed]/50'
+                            : 'bg-[#18191e] text-[#aba79e] border-[#31333d]'
+                        }`}
+                      >
+                        <option value="none">🎵 Orgánico</option>
+                        <option value="assisted">✨ AI-Assisted</option>
+                        <option value="full_ai">🤖 100% IA</option>
+                      </select>
                     </td>
                     <td className="py-3 px-3">
                       <div className="flex flex-col gap-1">

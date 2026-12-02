@@ -55,20 +55,48 @@ export const MusicaIaClient: React.FC<MusicaIaClientProps> = ({ artists }) => {
         </Link>
       </div>
 
-      {/* Header */}
-      <div className="rounded-2xl bg-gradient-to-br from-[#142530] via-[#1a1c26] to-[#1e1a2e] border border-[#06b6d4]/30 p-6 sm:p-8 space-y-3">
-        <div className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#67e8f9]">
-          <Cpu className="w-4 h-4" />
-          <span>Sección Dedicada • Transparencia Creativa</span>
+      {/* Header + Reproductor Playlist 100% IA */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        <div className="lg:col-span-7 rounded-2xl bg-gradient-to-br from-[#142530] via-[#1a1c26] to-[#1e1a2e] border border-[#06b6d4]/30 p-6 sm:p-8 flex flex-col justify-center space-y-3">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#67e8f9]">
+            <Cpu className="w-4 h-4" />
+            <span>Sección Dedicada • Transparencia Creativa</span>
+          </div>
+          <h1 className="text-3xl sm:text-4xl font-black text-[#f3f1ec]">
+            Música IA &amp; Proyectos AI-Assisted
+          </h1>
+          <p className="text-xs sm:text-sm text-[#aba79e] max-w-2xl leading-relaxed">
+            Un espacio separado y transparente para proyectos musicales generados{' '}
+            <strong className="text-[#67e8f9]">100% con Inteligencia Artificial</strong> (aislados de la Home principal) y propuestas{' '}
+            <strong className="text-[#c4b5fd]">AI-Assisted</strong> de creadores de todo el mundo.
+          </p>
+          <div className="pt-1">
+            <a
+              href="https://open.spotify.com/playlist/5HNrQyuCMkysSsDhyY5yza"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#1DB954] hover:bg-[#1ed760] text-[#0c120e] font-extrabold text-xs transition-colors"
+            >
+              <span>🎵 Abrir Playlist Música IA en Spotify</span>
+            </a>
+          </div>
         </div>
-        <h1 className="text-3xl sm:text-4xl font-black text-[#f3f1ec]">
-          Música IA &amp; Proyectos AI-Assisted
-        </h1>
-        <p className="text-xs sm:text-sm text-[#aba79e] max-w-2xl leading-relaxed">
-          Un espacio separado y transparente para proyectos musicales generados{' '}
-          <strong className="text-[#67e8f9]">100% con Inteligencia Artificial</strong> (aislados de la Home principal) y propuestas{' '}
-          <strong className="text-[#c4b5fd]">AI-Assisted</strong> de creadores de todo el mundo.
-        </p>
+
+        {/* Slot acoplado con PersistentSpotifyPlayer para la Playlist Música IA */}
+        <div className="lg:col-span-5 rounded-2xl bg-[#14151b] border border-[#06b6d4]/30 p-3 flex flex-col justify-between">
+          <div className="flex items-center justify-between px-1 pb-2 text-[11px]">
+            <span className="font-bold text-[#67e8f9] uppercase tracking-wider">
+              🤖 Playlist Música IA (100% IA &amp; AI-Assisted)
+            </span>
+            <span className="text-[#8c887f]">Spotify</span>
+          </div>
+          <div
+            data-guta-spotify-slot="true"
+            data-spotify-url="https://open.spotify.com/embed/playlist/5HNrQyuCMkysSsDhyY5yza?utm_source=generator&theme=0"
+            data-spotify-title="Playlist Música IA — GUTA"
+            className="w-full h-[352px] rounded-xl bg-[#0d0e10] border border-[#252834]"
+          />
+        </div>
       </div>
 
       {/* Controls */}

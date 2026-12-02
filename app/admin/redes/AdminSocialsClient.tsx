@@ -99,9 +99,10 @@ export const AdminSocialsClient: React.FC<AdminSocialsClientProps> = ({ initialS
         const raulCount = data.raulDomingoTracks ?? data.raulTracksCount ?? 0;
         const rotatedCount = data.rotatedArtistsCount ?? data.rotatedSiteArtistsCount ?? 0;
         const carlosCount = data.carlosYoelTracks ?? data.carlosTracksCount ?? 0;
+        const aiCount = data.aiPlaylistTracks ?? 0;
         setNotification({
           type: 'success',
-          text: `¡Playlist Oficial rotada en Spotify! (${data.totalTracks} canciones: ${raulCount} de Raúl Domingo fijas arriba + ${rotatedCount} artistas GUTA + ${carlosCount} de Carlos Yoel Moreno).`,
+          text: `¡Playlist Oficial rotada en Spotify! (${data.totalTracks} canciones: ${raulCount} de Raúl Domingo fijas arriba + ${rotatedCount} artistas GUTA + ${carlosCount} de Carlos Yoel Moreno)${aiCount > 0 ? ` • Playlist Música IA actualizada con ${aiCount} canciones.` : ''}`,
         });
         await fetchSpotifyRotationStatus();
       } else {
