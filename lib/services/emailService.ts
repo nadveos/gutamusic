@@ -120,6 +120,15 @@ export async function sendOtpEmail({
     <p style="margin: 24px 0 0 0; font-size: 13px; color: #aba79e; line-height: 1.5;">
       Una vez verificado tu correo podrás completar la ficha de tu proyecto musical y gestionar tu perfil en Guta Música.
     </p>
+
+    <div style="background-color: #18221c; border: 1px solid #2f4d39; border-radius: 12px; padding: 16px 18px; margin: 22px 0 0 0;">
+      <p style="margin: 0 0 10px 0; font-size: 12px; line-height: 1.6; color: #d6d3cb;">
+        Aprovecho para recordarles que <strong style="color: #f3f1ec;">por ningún motivo se les solicitará dinero a cambio de nada</strong>. Sí contamos con la venta de espacios para destacados, espacios publicitarios y aportes voluntarios (donaciones), que es lo que nos ayuda a mantener los servidores del sitio.
+      </p>
+      <p style="margin: 0; font-size: 12px; line-height: 1.6; color: #aba79e;">
+        También les recuerdo que la manera más orgánica de difusión es siguiendo y compartiendo la <a href="https://open.spotify.com/playlist/5eprX7q6HoedI2nnnHEE2H" style="color: #4ade80; font-weight: 700; text-decoration: underline;">lista oficial de Spotify</a>, así como compartiendo o difundiendo su perfil de artista con colegas, familiares y amigos.
+      </p>
+    </div>
   `);
 
   try {
@@ -184,6 +193,21 @@ export async function sendArtistStatusEmail({
       `
           : ''
       }
+
+      <!-- Recordatorio de transparencia y difusión orgánica -->
+      <div style="background-color: #24252c; border: 1px solid #353844; border-radius: 12px; padding: 18px 20px; margin: 24px 0 16px 0;">
+        <p style="margin: 0 0 12px 0; font-size: 13px; line-height: 1.65; color: #d6d3cb;">
+          Aprovecho para recordarles que <strong style="color: #f3f1ec;">por ningún motivo se les solicitará dinero a cambio de nada</strong>. Sí contamos con la venta de espacios para destacados, espacios publicitarios y aportes voluntarios (donaciones), que es lo que nos ayuda a mantener los servidores del sitio.
+        </p>
+        <p style="margin: 0 0 14px 0; font-size: 13px; line-height: 1.65; color: #aba79e;">
+          También les recuerdo que la manera más orgánica de difusión es siguiendo y compartiendo la lista oficial de Spotify, así como compartiendo o difundiendo su perfil de artista con colegas, familiares y amigos.
+        </p>
+        <div style="text-align: center;">
+          <a href="https://open.spotify.com/playlist/5eprX7q6HoedI2nnnHEE2H" style="display: inline-block; background-color: #1DB954; color: #0c120e; font-weight: 800; font-size: 13px; padding: 10px 22px; border-radius: 9999px; text-decoration: none;">
+            🎵 Seguir y Compartir Playlist Oficial en Spotify
+          </a>
+        </div>
+      </div>
     `;
   } else if (status === 'needs_revision') {
     title = 'Tu perfil requiere una pequeña revisión ✍️';
