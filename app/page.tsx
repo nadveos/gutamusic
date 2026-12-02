@@ -26,9 +26,9 @@ export default async function HomePage() {
   const playlistId = process.env.NEXT_PUBLIC_SPOTIFY_PLAYLIST_ID || '5eprX7q6HoedI2nnnHEE2H';
 
   const [
-    consagradosArtists,
-    weeklyFeaturedArtists,
-    latestArtists,
+    consagradosRaw,
+    weeklyFeaturedRaw,
+    latestArtistsRaw,
     videos,
     featuredInterview,
     spotifyPlaylist,
@@ -44,6 +44,11 @@ export default async function HomePage() {
     MusicDataService.getAlliances('home_mid', true),
     getProfessionalsFromDb({ onlyActive: true }).catch(() => []),
   ]);
+
+  // Aislar proyectos 100% IA de la Home (los AI-Assisted sí se mantienen en Home)
+  const consagradosArtists = consagradosRaw.filter((a) => a.aiLevel !== 'full_ai');
+  const weeklyFeaturedArtists = weeklyFeaturedRaw.filter((a) => a.aiLevel !== 'full_ai');
+  const latestArtists = latestArtistsRaw.filter((a) => a.aiLevel !== 'full_ai');
 
   const billboardSponsors = homeSponsors.filter((s) => s.sector === 'all_sections');
 
@@ -126,16 +131,16 @@ export default async function HomePage() {
         </aside>
       </div>
 
-      {/* 3. Banner de Convocatoria Federal para Artistas */}
+      {/* 3. Banner de Convocatoria Global para Artistas */}
       <section className="rounded-2xl natural-card p-8 sm:p-10 text-center space-y-3.5">
         <span className="inline-block px-3 py-1 rounded-md text-[11px] font-semibold bg-sand-soft uppercase tracking-wider">
-          Convocatoria Abierta Permanente
+          Convocatoria Global Abierta
         </span>
         <h3 className="text-2xl sm:text-3xl font-bold text-[#f3f1ec] max-w-xl mx-auto leading-snug">
-          ¿Hacés música independiente y buscás difusión federal?
+          ¿Hacés música independiente y buscás difusión global?
         </h3>
         <p className="text-xs sm:text-sm text-[#aba79e] max-w-lg mx-auto">
-          Sumá tu material discográfico, videos, peñas y recitales a la plataforma GUTA MÚSICA.
+          Sumá tu material discográfico, videos, conciertos y lanzamientos a la plataforma internacional GUTA MÚSICA.
         </p>
         <div className="pt-2 flex flex-wrap justify-center gap-3">
           <Link

@@ -15,10 +15,10 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://guta.musica.ar';
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: 'GUTA MÚSICA | Plataforma de Difusión de Artistas Emergentes & Cultura Popular',
+    default: 'GUTA MÚSICA | Plataforma Global de Difusión de Artistas Emergentes & Cultura Musical',
     template: '%s | GUTA MÚSICA',
   },
-  description: 'Descubrí la nueva generación de artistas independientes, bandas emergentes, folklore, rock, tango y música urbana de Argentina y Latinoamérica.',
+  description: 'Descubrí la nueva generación de artistas independientes, bandas emergentes, folklore, rock, indie, electrónica y música urbana de todo el mundo.',
   keywords: [
     'Artistas emergentes Argentina',
     'Música independiente',
@@ -46,8 +46,8 @@ export const metadata: Metadata = {
     ],
   },
   openGraph: {
-    title: 'GUTA MÚSICA | Plataforma de Artistas Emergentes',
-    description: 'Medio musical federal: entrevistas exclusivas, videoteca multiformato, efemérides históricas y agenda cultural.',
+    title: 'GUTA MÚSICA | Plataforma Global de Artistas Emergentes',
+    description: 'Medio musical internacional: entrevistas exclusivas, videoteca multiformato, efemérides históricas y directorio global de artistas.',
     url: SITE_URL,
     siteName: 'GUTA MÚSICA',
     locale: 'es_AR',
@@ -58,14 +58,14 @@ export const metadata: Metadata = {
         width: 1200,
         height: 630,
         type: 'image/png',
-        alt: 'GUTA MÚSICA — Medio Digital de Artistas Emergentes',
+        alt: 'GUTA MÚSICA — Plataforma Global de Artistas Emergentes',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'GUTA MÚSICA | Artistas Emergentes',
-    description: 'Difusión de bandas y solistas independientes de Argentina y Latinoamérica.',
+    title: 'GUTA MÚSICA | Artistas Emergentes del Mundo',
+    description: 'Difusión de bandas y solistas independientes de todo el mundo.',
     images: ['/brand/guta-musica-logo.png'],
   },
   robots: {

@@ -141,8 +141,8 @@ export const Navbar: React.FC = () => {
             <div className="hidden lg:flex items-center gap-2">
               <LanguageSwitcher variant="desktop" />
               <ShareButton
-                title="GUTA MÚSICA — Plataforma Federal de Difusión"
-                text="Descubrí la plataforma federal para artistas independientes y emergentes en GUTA MÚSICA."
+                title="GUTA MÚSICA — Plataforma Global de Difusión"
+                text="Descubrí la plataforma global para artistas independientes y emergentes en GUTA MÚSICA."
                 variant="icon"
               />
               <button
@@ -194,8 +194,8 @@ export const Navbar: React.FC = () => {
                 <Search className="w-4 h-4 text-[#e6cca0]" aria-hidden="true" />
               </button>
               <ShareButton
-                title="GUTA MÚSICA — Plataforma Federal de Difusión"
-                text="Descubrí la plataforma federal para artistas independientes y emergentes en GUTA MÚSICA."
+                title="GUTA MÚSICA — Plataforma Global de Difusión"
+                text="Descubrí la plataforma global para artistas independientes y emergentes en GUTA MÚSICA."
                 variant="icon"
               />
               <button

@@ -57,7 +57,7 @@ export interface L10nStrings {
 
 export const L10N_DICTIONARIES: Record<SupportedLocale, L10nStrings> = {
   es: {
-    topBannerSubtitle: 'Plataforma Federal de Difusión para Artistas Independientes',
+    topBannerSubtitle: 'Plataforma Global de Difusión para Artistas Independientes',
     topBannerEphemeris: 'Efeméride',
     navHome: 'Inicio',
     navArtists: 'Artistas',
@@ -70,13 +70,13 @@ export const L10N_DICTIONARIES: Record<SupportedLocale, L10nStrings> = {
     registerBandBtn: 'Registrá tu Banda Gratis',
     registerBandMobileBtn: '+ Sumar Banda',
     donationTitle: 'Colaboración Voluntaria',
-    donationBadge: 'Música Federal',
+    donationBadge: 'Música Global',
     donationSubtitle:
-      'Difusión comunitaria y gratuita para artistas. Tu aporte nos ayuda a sostener la plataforma.',
+      'Difusión comunitaria y gratuita para artistas de todo el mundo. Tu aporte nos ayuda a sostener la plataforma.',
     donationOther: 'Otro',
     donationContributeBtn: 'Aportar',
     footerMission:
-      'Medio digital musical, agenda cultural y videoteca dedicada a descubrir, amplificar y visibilizar a artistas y bandas emergentes argentinas y latinoamericanas.',
+      'Medio digital musical, agenda cultural y videoteca dedicada a descubrir, amplificar y visibilizar a artistas y bandas emergentes de todo el mundo.',
     footerSections: 'Secciones',
     footerGenres: 'Géneros Principales',
     footerContactChannels: 'Canales de Contacto',
@@ -85,10 +85,10 @@ export const L10N_DICTIONARIES: Record<SupportedLocale, L10nStrings> = {
     footerArtistSupport: 'Asistencia al Artista (Vía Directa)',
     footerEditorialDir: 'Dirección Editorial:',
     footerRights: 'Todos los derechos reservados.',
-    footerMadeWith: 'Hecho con dedicación para la música emergente de América Latina',
+    footerMadeWith: 'Hecho con dedicación para la música emergente de todo el mundo',
   },
   en: {
-    topBannerSubtitle: 'Federal Promotion Platform for Independent Artists',
+    topBannerSubtitle: 'Global Promotion Platform for Independent Artists',
     topBannerEphemeris: 'This Day in Music',
     navHome: 'Home',
     navArtists: 'Artists',
@@ -101,13 +101,13 @@ export const L10N_DICTIONARIES: Record<SupportedLocale, L10nStrings> = {
     registerBandBtn: 'Register Your Band Free',
     registerBandMobileBtn: '+ Add Band',
     donationTitle: 'Voluntary Support',
-    donationBadge: 'Indie Music',
+    donationBadge: 'Global Indie',
     donationSubtitle:
-      'Free community promotion for emerging artists. Your contribution helps sustain the platform.',
+      'Free community promotion for emerging artists worldwide. Your contribution helps sustain the platform.',
     donationOther: 'Custom',
     donationContributeBtn: 'Support',
     footerMission:
-      'Digital music media, cultural calendar, and video library dedicated to discovering, amplifying, and showcasing emerging Argentine and Latin American artists.',
+      'Digital music media, cultural calendar, and video library dedicated to discovering, amplifying, and showcasing emerging artists and bands from around the world.',
     footerSections: 'Sections',
     footerGenres: 'Main Genres',
     footerContactChannels: 'Contact Channels',
@@ -116,10 +116,10 @@ export const L10N_DICTIONARIES: Record<SupportedLocale, L10nStrings> = {
     footerArtistSupport: 'Artist Support (Direct Line)',
     footerEditorialDir: 'Editorial Director:',
     footerRights: 'All rights reserved.',
-    footerMadeWith: 'Made with dedication for emerging music in Latin America',
+    footerMadeWith: 'Made with dedication for emerging music around the world',
   },
   pt: {
-    topBannerSubtitle: 'Plataforma Federal de Difusão para Artistas Independentes',
+    topBannerSubtitle: 'Plataforma Global de Difusão para Artistas Independentes',
     topBannerEphemeris: 'Efeméride Musical',
     navHome: 'Início',
     navArtists: 'Artistas',
@@ -132,13 +132,13 @@ export const L10N_DICTIONARIES: Record<SupportedLocale, L10nStrings> = {
     registerBandBtn: 'Cadastre sua Banda Grátis',
     registerBandMobileBtn: '+ Somar Banda',
     donationTitle: 'Colaboração Voluntária',
-    donationBadge: 'Música Independente',
+    donationBadge: 'Música Global',
     donationSubtitle:
-      'Divulgação comunitária e gratuita para artistas. Seu apoio nos ajuda a manter a plataforma.',
+      'Divulgação comunitária e gratuita para artistas do mundo todo. Seu apoio nos ajuda a manter a plataforma.',
     donationOther: 'Outro',
     donationContributeBtn: 'Apoiar',
     footerMission:
-      'Mídia digital musical, agenda cultural e videoteca dedicada a descobrir, amplificar e dar visibilidade a artistas e bandas emergentes da Argentina e América Latina.',
+      'Mídia digital musical, agenda cultural e videoteca dedicada a descobrir, amplificar e dar visibilidade a artistas e bandas emergentes de todo o mundo.',
     footerSections: 'Seções',
     footerGenres: 'Gêneros Principais',
     footerContactChannels: 'Canais de Contato',
@@ -147,10 +147,10 @@ export const L10N_DICTIONARIES: Record<SupportedLocale, L10nStrings> = {
     footerArtistSupport: 'Suporte ao Artista (Via Direta)',
     footerEditorialDir: 'Direção Editorial:',
     footerRights: 'Todos os direitos reservados.',
-    footerMadeWith: 'Feito com dedicação para a música emergente da América Latina',
+    footerMadeWith: 'Feito com dedicação para a música emergente de todo o mundo',
   },
   fr: {
-    topBannerSubtitle: 'Plateforme Fédérale de Diffusion pour Artistes Indépendants',
+    topBannerSubtitle: 'Plateforme Mondiale de Diffusion pour Artistes Indépendants',
     topBannerEphemeris: 'Éphéméride',
     navHome: 'Accueil',
     navArtists: 'Artistes',
@@ -165,11 +165,11 @@ export const L10N_DICTIONARIES: Record<SupportedLocale, L10nStrings> = {
     donationTitle: 'Contribution Volontaire',
     donationBadge: 'Musique Indé',
     donationSubtitle:
-      'Diffusion communautaire et gratuite pour les artistes. Votre soutien nous aide à maintenir la plateforme.',
+      'Diffusion communautaire et gratuite pour les artistes du monde entier. Votre soutien nous aide à maintenir la plateforme.',
     donationOther: 'Autre',
     donationContributeBtn: 'Soutenir',
     footerMission:
-      'Média musical numérique, agenda culturel et vidéothèque dédiés à la découverte et à la promotion des artistes et groupes émergents d’Argentine et d’Amérique latine.',
+      'Média musical numérique, agenda culturel et vidéothèque dédiés à la découverte et à la promotion des artistes et groupes émergents du monde entier.',
     footerSections: 'Sections',
     footerGenres: 'Genres Principaux',
     footerContactChannels: 'Canaux de Contact',
@@ -178,10 +178,10 @@ export const L10N_DICTIONARIES: Record<SupportedLocale, L10nStrings> = {
     footerArtistSupport: 'Assistance Artiste (Ligne Directe)',
     footerEditorialDir: 'Direction Éditoriale :',
     footerRights: 'Tous droits réservés.',
-    footerMadeWith: 'Fait avec passion pour la musique émergente d’Amérique latine',
+    footerMadeWith: 'Fait avec passion pour la musique émergente du monde entier',
   },
   it: {
-    topBannerSubtitle: 'Piattaforma Federale di Diffusione per Artisti Indipendenti',
+    topBannerSubtitle: 'Piattaforma Globale di Diffusione per Artisti Indipendenti',
     topBannerEphemeris: 'Accadde Oggi',
     navHome: 'Home',
     navArtists: 'Artisti',
@@ -196,11 +196,11 @@ export const L10N_DICTIONARIES: Record<SupportedLocale, L10nStrings> = {
     donationTitle: 'Contributo Volontario',
     donationBadge: 'Musica Indie',
     donationSubtitle:
-      'Diffusione comunitaria e gratuita per gli artisti. Il tuo contributo ci aiuta a sostenere la piattaforma.',
+      'Diffusione comunitaria e gratuita per gli artisti di tutto il mondo. Il tuo contributo ci aiuta a sostenere la piattaforma.',
     donationOther: 'Altro',
     donationContributeBtn: 'Sostieni',
     footerMission:
-      'Media musicale digitale, agenda culturale e videoteca dedicata a scoprire, amplificare e dare visibilità ad artisti e band emergenti argentini e latinoamericani.',
+      'Media musicale digitale, agenda culturale e videoteca dedicata a scoprire, amplificare e dare visibilità ad artisti e band emergenti di tutto il mondo.',
     footerSections: 'Sezioni',
     footerGenres: 'Generi Principali',
     footerContactChannels: 'Canali di Contatto',
@@ -209,7 +209,7 @@ export const L10N_DICTIONARIES: Record<SupportedLocale, L10nStrings> = {
     footerArtistSupport: 'Assistenza Artisti (Linea Diretta)',
     footerEditorialDir: 'Direzione Editoriale:',
     footerRights: 'Tutti i diritti riservati.',
-    footerMadeWith: 'Realizzato con dedizione per la musica emergente dell’America Latina',
+    footerMadeWith: 'Realizzato con dedizione per la musica emergente di tutto il mondo',
   },
 };
 

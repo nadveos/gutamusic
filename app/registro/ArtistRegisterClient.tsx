@@ -43,6 +43,7 @@ export function ArtistRegisterClient() {
   const [showPassword, setShowPassword] = useState(false);
   const [referralSource, setReferralSource] = useState('');
   const [customReferral, setCustomReferral] = useState('');
+  const [aiLevel, setAiLevel] = useState<'none' | 'assisted' | 'full_ai'>('none');
 
   // Estados de control de flujo
   const [step, setStep] = useState<'form' | 'otp'>('form');
@@ -194,6 +195,10 @@ export function ArtistRegisterClient() {
       if (finalReferral && typeof window !== 'undefined') {
         localStorage.setItem('guta_referral_source', finalReferral);
       }
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('guta_ai_level', aiLevel);
+        document.cookie = `guta_ai_level=${aiLevel}; path=/; max-age=86400; SameSite=Lax`;
+      }
 
       const res = await fetch('/api/auth/verify-otp', {
         method: 'POST',
@@ -293,7 +298,7 @@ export function ArtistRegisterClient() {
           </h1>
           <p className="text-xs sm:text-sm text-[#aba79e]">
             {step === 'form'
-              ? 'Sumá tu banda, grupo o solista a la plataforma federal.'
+              ? 'Sumá tu banda, grupo o solista a la plataforma global.'
               : `Enviamos un código de 6 dígitos a ${email}. (Revisá también tu carpeta de Spam).`}
           </p>
         </div>
@@ -400,6 +405,49 @@ export function ArtistRegisterClient() {
                     onChange={(e) => setPasswordConfirm(e.target.value)}
                     className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-[#18191e] border border-[#2e3039] text-[#f3f1ec] text-xs placeholder:text-[#5a5751] focus:outline-none focus:border-[#d97d64] transition-colors font-mono"
                   />
+                </div>
+              </div>
+
+              {/* Declaración de uso de Inteligencia Artificial */}
+              <div className="space-y-2 pt-1">
+                <label className="text-[11px] font-semibold text-[#aba79e] block">
+                  ¿Tu material musical utiliza Inteligencia Artificial? *
+                </label>
+                <div className="space-y-1.5">
+                  {[
+                    {
+                      value: 'none' as const,
+                      title: '🎵 100% Orgánico / Humano',
+                      desc: 'Composición, interpretación y producción sin generación musical por IA.',
+                    },
+                    {
+                      value: 'assisted' as const,
+                      title: '✨ IA Asistida (AI-Assisted)',
+                      desc: 'Propuesta artística con apoyo de herramientas de IA. Se mantiene en la Home y catálogo con insignia.',
+                    },
+                    {
+                      value: 'full_ai' as const,
+                      title: '🤖 Proyecto 100% IA',
+                      desc: 'Material generado íntegramente con IA. Se exhibe en la sección dedicada Música IA.',
+                    },
+                  ].map((opt) => {
+                    const selected = aiLevel === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setAiLevel(opt.value)}
+                        className={`w-full text-left p-2.5 rounded-xl border transition-all cursor-pointer ${
+                          selected
+                            ? 'bg-[#242530] border-[#d97d64] ring-1 ring-[#d97d64]/40'
+                            : 'bg-[#18191e] border-[#2e3039] hover:border-[#464956]'
+                        }`}
+                      >
+                        <div className="text-xs font-bold text-[#f3f1ec]">{opt.title}</div>
+                        <div className="text-[10px] text-[#8c887f] mt-0.5 leading-snug">{opt.desc}</div>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 

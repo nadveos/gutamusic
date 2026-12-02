@@ -72,6 +72,8 @@ export type EphemerisCategory =
 
 export type DiscographyType = 'single' | 'ep' | 'album' | 'live_album';
 
+export type ArtistAiLevel = 'none' | 'assisted' | 'full_ai';
+
 export interface SocialLinks {
   spotify?: string;
   youtube?: string;
@@ -81,6 +83,8 @@ export interface SocialLinks {
   twitter?: string;
   bandcamp?: string;
   website?: string;
+  aiLevel?: ArtistAiLevel;
+  referralSource?: string;
 }
 
 export interface DiscographyItem {
@@ -160,6 +164,7 @@ export interface Artist {
   createdDate: string;
   likesCount?: number;
   monthlyListeners?: string;
+  aiLevel?: ArtistAiLevel;
 }
 
 export interface Interview {

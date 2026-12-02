@@ -110,6 +110,7 @@ export function ArtistDashboardClient() {
     videos: [] as any[],
     hasDiscrepancies: false,
     discrepanciesNotes: '',
+    aiLevel: 'none' as 'none' | 'assisted' | 'full_ai',
   });
 
   // Modal para agregar show manual
@@ -236,14 +237,24 @@ export function ArtistDashboardClient() {
           videos: data.artist.videos || [],
           hasDiscrepancies: Boolean(data.artist.hasDiscrepancies),
           discrepanciesNotes: data.artist.adminNotes || '',
+          aiLevel:
+            (data.artist.aiLevel || data.artist.socials?.aiLevel) === 'assisted' ||
+            (data.artist.aiLevel || data.artist.socials?.aiLevel) === 'full_ai'
+              ? (data.artist.aiLevel || data.artist.socials?.aiLevel)
+              : 'none',
         });
       } else {
-        // Inicializar nombre y origen de contacto del registro si están disponibles
+        // Inicializar nombre, origen de contacto y declaración IA del registro si están disponibles
         const savedRef =
           typeof window !== 'undefined' ? localStorage.getItem('guta_referral_source') || '' : '';
+        const savedAi =
+          typeof window !== 'undefined' ? localStorage.getItem('guta_ai_level') || 'none' : 'none';
+        const initialAiLevel: 'none' | 'assisted' | 'full_ai' =
+          savedAi === 'assisted' || savedAi === 'full_ai' ? savedAi : 'none';
         setFormData((prev) => ({
           ...prev,
           stageName: data.user?.stageName || '',
+          aiLevel: initialAiLevel,
           socials: {
             ...prev.socials,
             ...(savedRef ? { referralSource: savedRef } : {}),
@@ -390,10 +401,11 @@ export function ArtistDashboardClient() {
         ...(savedReferral && !(formData.socials as any)?.referralSource
           ? { referralSource: savedReferral }
           : {}),
+        aiLevel: formData.aiLevel,
       };
       const payload = isNew
-        ? { ...formData, socials: mergedSocials, referralSource: (mergedSocials as any).referralSource || '' }
-        : { id: artist.id, ...formData, socials: mergedSocials };
+        ? { ...formData, socials: mergedSocials, referralSource: (mergedSocials as any).referralSource || '', aiLevel: formData.aiLevel }
+        : { id: artist.id, ...formData, socials: mergedSocials, aiLevel: formData.aiLevel };
 
       const res = await fetch(url, {
         method,
@@ -860,6 +872,49 @@ export function ArtistDashboardClient() {
                   onChange={(e) => setFormData({ ...formData, country: e.target.value })}
                   className="w-full px-3 py-2 rounded-xl bg-[#18191e] border border-[#2e3039] text-[#f3f1ec] text-xs focus:outline-none focus:border-[#d97d64]"
                 />
+              </div>
+            </div>
+
+            {/* Declaración de Uso de Inteligencia Artificial */}
+            <div className="space-y-2 pt-2">
+              <label className="text-[11px] font-semibold text-[#aba79e] block">
+                Uso de Inteligencia Artificial en el Proyecto Musical
+              </label>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                {[
+                  {
+                    value: 'none' as const,
+                    label: '🎵 100% Orgánico',
+                    desc: 'Sin generación musical por IA',
+                  },
+                  {
+                    value: 'assisted' as const,
+                    label: '✨ AI-Assisted',
+                    desc: 'Con apoyo de IA (visible en Home)',
+                  },
+                  {
+                    value: 'full_ai' as const,
+                    label: '🤖 100% IA',
+                    desc: 'Sección dedicada Música IA',
+                  },
+                ].map((opt) => {
+                  const active = formData.aiLevel === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => setFormData({ ...formData, aiLevel: opt.value })}
+                      className={`text-left p-2.5 rounded-xl border transition-all cursor-pointer ${
+                        active
+                          ? 'bg-[#242530] border-[#d97d64] ring-1 ring-[#d97d64]/40'
+                          : 'bg-[#18191e] border-[#2e3039] hover:border-[#464956]'
+                      }`}
+                    >
+                      <div className="text-xs font-bold text-[#f3f1ec]">{opt.label}</div>
+                      <div className="text-[10px] text-[#8c887f] mt-0.5">{opt.desc}</div>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 

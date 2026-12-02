@@ -104,6 +104,7 @@ export async function POST(req: NextRequest) {
       hasDiscrepancies = false,
       discrepanciesNotes = '',
       referralSource = '',
+      aiLevel = '',
     } = body;
 
     if (!stageName || !stageName.trim()) {
@@ -136,7 +137,15 @@ export async function POST(req: NextRequest) {
       cookieReferral ||
       ''
     ).trim();
-    const mergedSocials = finalReferral ? { ...socials, referralSource: finalReferral } : socials;
+    const cookieAiLevel = req.cookies.get('guta_ai_level')?.value || '';
+    const rawAiLevel = aiLevel || socials?.aiLevel || cookieAiLevel || 'none';
+    const finalAiLevel =
+      rawAiLevel === 'assisted' || rawAiLevel === 'full_ai' ? rawAiLevel : 'none';
+    const mergedSocials = {
+      ...socials,
+      ...(finalReferral ? { referralSource: finalReferral } : {}),
+      aiLevel: finalAiLevel,
+    };
 
     const artistData: any = {
       owner: user.id,
@@ -233,7 +242,7 @@ export async function PUT(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { id, ...fieldsToUpdate } = body;
+    const { id, aiLevel, ...fieldsToUpdate } = body;
 
     if (!id) {
       return NextResponse.json({ success: false, error: 'ID de artista requerido.' }, { status: 400 });
@@ -245,6 +254,14 @@ export async function PUT(req: NextRequest) {
     const current = await pb.collection('artists').getOne(id);
     if (current.owner && current.owner !== user.id) {
       return NextResponse.json({ success: false, error: 'Permisos insuficientes para editar este artista.' }, { status: 403 });
+    }
+
+    if (aiLevel === 'none' || aiLevel === 'assisted' || aiLevel === 'full_ai') {
+      fieldsToUpdate.socials = {
+        ...(current.socials || {}),
+        ...(fieldsToUpdate.socials || {}),
+        aiLevel,
+      };
     }
 
     // Si tiene discrepancias de Spotify, mantener o actualizar flag

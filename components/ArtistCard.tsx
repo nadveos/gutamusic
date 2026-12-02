@@ -39,8 +39,18 @@ export const ArtistCard: React.FC<ArtistCardProps> = ({ artist }) => {
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#1e1f24] via-transparent to-transparent opacity-90" />
 
-        {/* Top Badges (muestra hasta 2 géneros seleccionados) */}
-        <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5 z-10 max-w-[85%]">
+        {/* Top Badges (muestra hasta 2 géneros seleccionados + insignia IA si aplica) */}
+        <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5 z-10 max-w-[90%]">
+          {artist.aiLevel === 'assisted' && (
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#231e36]/90 text-[#c4b5fd] border border-[#7c3aed]/50 backdrop-blur-xs shadow-sm">
+              ✨ AI-Assisted
+            </span>
+          )}
+          {artist.aiLevel === 'full_ai' && (
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#142530]/90 text-[#67e8f9] border border-[#06b6d4]/50 backdrop-blur-xs shadow-sm">
+              🤖 100% IA
+            </span>
+          )}
           {artist.genres.slice(0, 2).map((genre) => (
             <span
               key={genre}

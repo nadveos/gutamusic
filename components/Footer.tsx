@@ -72,6 +72,9 @@ export const Footer: React.FC = () => {
                 <Link href="/artistas" className="hover:text-[#e6cca0] transition-colors">{t.navArtists}</Link>
               </li>
               <li>
+                <Link href="/musica-ia" className="hover:text-[#67e8f9] transition-colors">Música IA (100% IA &amp; AI-Assisted)</Link>
+              </li>
+              <li>
                 <Link href="/profesionales" className="hover:text-[#e6cca0] transition-colors">{t.navProfessionals}</Link>
               </li>
               <li>

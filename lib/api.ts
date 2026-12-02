@@ -1,4 +1,9 @@
-import { Artist, EphemerisItem, Interview, VideoItem, AgendaEvent, GenreType, PressNote, AlliancePartner, AllianceSector, OfficialSocialsSettings } from './types';
+import { Artist, ArtistAiLevel, EphemerisItem, Interview, VideoItem, AgendaEvent, GenreType, PressNote, AlliancePartner, AllianceSector, OfficialSocialsSettings } from './types';
+
+function normalizeAiLevel(raw?: any): ArtistAiLevel {
+  if (raw === 'assisted' || raw === 'full_ai' || raw === 'none') return raw;
+  return 'none';
+}
 import { DEFAULT_OFFICIAL_SOCIALS, buildSocialUrl } from './socialUtils';
 import { getRealEphemerides } from './services/ephemeridesScraper';
 import { getWeeklyFeaturedStatus } from './services/featuredRotationService';
@@ -107,6 +112,7 @@ export class MusicDataService {
           quotes: r.quotes || '',
           createdDate: r.createdDate || r.created?.split(' ')[0] || '',
           likesCount: typeof r.likesCount === 'number' ? r.likesCount : (parseInt(r.likesCount, 10) || 0),
+          aiLevel: normalizeAiLevel(r.aiLevel || r.socials?.aiLevel),
         }));
 
         if (filters?.featured !== undefined) {
@@ -324,6 +330,7 @@ export class MusicDataService {
           createdDate: record.createdDate || record.created?.split(' ')[0] || '',
           likesCount: typeof record.likesCount === 'number' ? record.likesCount : (parseInt(record.likesCount, 10) || 0),
           monthlyListeners: record.monthlyListeners || '',
+          aiLevel: normalizeAiLevel(record.aiLevel || record.socials?.aiLevel),
         };
       }
     } catch (e) {

@@ -6,8 +6,8 @@ import { ArtistsDirectoryClient } from './ArtistsDirectoryClient';
 export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: 'Directorio de Artistas & Bandas Emergentes | GUTA MÚSICA',
-  description: 'Explorá el catálogo de artistas independientes de folklore, rock, tango, hip hop y música urbana de Argentina y Latinoamérica.',
+  title: 'Directorio Global de Artistas & Bandas Emergentes | GUTA MÚSICA',
+  description: 'Explorá el catálogo internacional de artistas independientes de todos los géneros y países del mundo.',
   alternates: {
     canonical: '/artistas',
   },

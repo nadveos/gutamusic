@@ -92,6 +92,16 @@ export const ArtistProfileClient: React.FC<ArtistProfileClientProps> = ({ artist
           {/* Identity & Badges */}
           <div className="space-y-2 text-center md:text-left flex-1">
             <div className="flex flex-wrap items-center justify-center md:justify-start gap-2">
+              {artist.aiLevel === 'assisted' && (
+                <span className="text-[11px] font-bold px-2.5 py-0.5 rounded bg-[#231e36] text-[#c4b5fd] border border-[#7c3aed]/50">
+                  ✨ AI-Assisted
+                </span>
+              )}
+              {artist.aiLevel === 'full_ai' && (
+                <span className="text-[11px] font-bold px-2.5 py-0.5 rounded bg-[#142530] text-[#67e8f9] border border-[#06b6d4]/50">
+                  🤖 Proyecto 100% IA
+                </span>
+              )}
               {artist.genres.map((g) => (
                 <span key={g} className="text-[11px] font-semibold px-2.5 py-0.5 rounded bg-sand-soft">
                   {g}

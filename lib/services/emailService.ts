@@ -63,7 +63,7 @@ function wrapEmailTemplate(contentHtml: string): string {
           <tr>
             <td style="padding: 24px 32px; background-color: #151619; border-top: 1px solid #262830; text-align: center;">
               <p style="margin: 0 0 6px 0; font-size: 12px; color: #8c887f;">
-                GUTA MÚSICA — Plataforma del Movimiento Musical Argentino
+                GUTA MÚSICA — Plataforma Global de Artistas Independientes
               </p>
               <p style="margin: 0 0 8px 0; font-size: 11px; color: #aba79e;">
                 Consultas generales: <a href="mailto:contacto@guta.musica.ar" style="color: #e6cca0; text-decoration: none;">contacto@guta.musica.ar</a> &bull; Asistencia al artista: <a href="mailto:soporte@guta.musica.ar" style="color: #d97d64; text-decoration: none;">soporte@guta.musica.ar</a>
@@ -406,7 +406,7 @@ export async function sendIncompleteProfileReminderEmail({
       Hola ${cleanName}, ¿necesitás una mano para subir tu proyecto musical? 🎸
     </h1>
     <p style="margin: 0 0 16px 0; font-size: 14px; line-height: 1.65; color: #aba79e;">
-      Vimos que te registraste en <strong style="color: #f3f1ec;">GUTA MÚSICA</strong>, ¡gracias por sumarte a nuestra comunidad federal! Notamos que tu cuenta ya está creada, pero <strong style="color: #e6cca0;">todavía no quedó publicada la ficha de tu banda o proyecto solista</strong> en el catálogo.
+      Vimos que te registraste en <strong style="color: #f3f1ec;">GUTA MÚSICA</strong>, ¡gracias por sumarte a nuestra comunidad global! Notamos que tu cuenta ya está creada, pero <strong style="color: #e6cca0;">todavía no quedó publicada la ficha de tu banda o proyecto solista</strong> en el catálogo.
     </p>
     <p style="margin: 0 0 20px 0; font-size: 14px; line-height: 1.65; color: #aba79e;">
       Te escribimos desde soporte para saber si tuviste algún inconveniente técnico al completar el formulario o al sincronizar tu perfil de Spotify.

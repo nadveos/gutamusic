@@ -14,7 +14,7 @@ export const revalidate = 120;
 export const metadata: Metadata = {
   title: "Profesionales, Sellos, Productores, DJ's, Docentes & Sesionistas | GUTA MÚSICA",
   description:
-    'Directorio federal de sellos independientes, productores artísticos y musicales, DJs, profesores de canto e instrumentos, armonizadores y músicos sesionistas.',
+    'Directorio internacional de sellos independientes, productores artísticos y musicales, DJs, profesores de canto e instrumentos, armonizadores y músicos sesionistas.',
   alternates: {
     canonical: '/profesionales',
   },
