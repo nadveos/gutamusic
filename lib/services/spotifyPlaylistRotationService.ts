@@ -297,6 +297,7 @@ export interface PlaylistRotationSummary {
   artistsIncluded: string[];
   aiPlaylistTracks?: number;
   aiArtistsIncluded?: string[];
+  aiPlaylistError?: string;
   error?: string;
 }
 
@@ -600,9 +601,10 @@ export async function rotateOfficialSpotifyPlaylist(): Promise<PlaylistRotationS
       throw new Error(`Spotify API respondió ${putRes.status}: ${errText}`);
     }
 
-    // 7. Sincronizar también la Playlist 100% IA (5HNrQyuCMkysSsDhyY5yza) con los tracks de artistas 100% IA
+    // 7. Sincronizar también la Playlist Música IA (5HNrQyuCMkysSsDhyY5yza) con los tracks de artistas IA
     let aiPlaylistTracks = 0;
     const aiArtistsIncluded: string[] = [];
+    let aiPlaylistError: string | undefined;
     try {
       const aiUris: string[] = [];
       for (const art of fullAiArtists) {
@@ -650,6 +652,17 @@ export async function rotateOfficialSpotifyPlaylist(): Promise<PlaylistRotationS
           }
         }
 
+        // Fallback: si no tenía link de Spotify cargado en la ficha, buscar por nombre en Spotify
+        if (bucketUris.length === 0 && art.stageName && readToken) {
+          const found = await searchSpotifyArtist(art.stageName).catch(() => null);
+          if (found?.id) {
+            const top = await getArtistTopTrackUris(found.id, readToken, 2);
+            for (const u of top.uris) {
+              if (!bucketUris.includes(u)) bucketUris.push(u);
+            }
+          }
+        }
+
         if (bucketUris.length > 0) {
           aiArtistsIncluded.push(art.stageName || 'Proyecto IA');
           for (const u of bucketUris) {
@@ -674,11 +687,16 @@ export async function rotateOfficialSpotifyPlaylist(): Promise<PlaylistRotationS
         if (aiPutRes.ok) {
           aiPlaylistTracks = Math.min(aiUris.length, 100);
         } else {
-          console.warn('⚠️ No se pudo actualizar Playlist 100% IA:', aiPutRes.status, await aiPutRes.text());
+          const errTxt = await aiPutRes.text();
+          aiPlaylistError = `Spotify respondió ${aiPutRes.status} al actualizar Playlist IA: ${errTxt.slice(0, 160)}`;
+          console.warn('⚠️ No se pudo actualizar Playlist Música IA:', aiPutRes.status, errTxt);
         }
+      } else {
+        aiPlaylistError = `No se encontraron tracks en Spotify para los ${fullAiArtists.length} artistas IA.`;
       }
     } catch (aiErr: any) {
-      console.warn('⚠️ Error sincronizando Playlist 100% IA:', aiErr?.message);
+      aiPlaylistError = aiErr?.message || 'Error desconocido sincronizando Playlist IA';
+      console.warn('⚠️ Error sincronizando Playlist Música IA:', aiErr?.message);
     }
 
     const artistsIncluded = [
@@ -696,6 +714,7 @@ export async function rotateOfficialSpotifyPlaylist(): Promise<PlaylistRotationS
       artistsIncluded,
       aiPlaylistTracks,
       aiArtistsIncluded,
+      aiPlaylistError,
       rotationStep,
     };
 

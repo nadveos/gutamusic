@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Radio, Music2, Calendar, Mic2, BookOpen, Menu, X, Search, Sparkles, Headphones, Mail } from 'lucide-react';
+import { Radio, Music2, Calendar, Mic2, BookOpen, Menu, X, Search, Sparkles, Headphones, Mail, Cpu } from 'lucide-react';
 import { ShareButton } from './ShareButton';
 import { OfficialSocialsBar } from './OfficialSocialsBar';
 import { SearchModal } from './SearchModal';
@@ -52,6 +52,7 @@ export const Navbar: React.FC = () => {
   const navLinks = [
     { href: '/', label: t.navHome, icon: Music2 },
     { href: '/artistas', label: t.navArtists, icon: Mic2 },
+    { href: '/musica-ia', label: 'Música IA', icon: Cpu },
     { href: '/profesionales', label: t.navProfessionals, icon: Headphones },
     { href: '/entrevistas', label: t.navInterviews, icon: Radio },
     { href: '/efemerides', label: t.navEphemerides, icon: BookOpen },

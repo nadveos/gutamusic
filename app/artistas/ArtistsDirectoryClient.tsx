@@ -211,6 +211,14 @@ export const ArtistsDirectoryClient: React.FC<ArtistsDirectoryClientProps> = ({
               </button>
             );
           })}
+          {fullAiCount > 0 && (
+            <Link
+              href="/musica-ia"
+              className="text-xs px-3 py-1 rounded-lg font-semibold bg-[#142530] hover:bg-[#19303f] text-[#67e8f9] border border-[#06b6d4]/45 transition-colors"
+            >
+              🤖 Ver 100% IA ({fullAiCount}) →
+            </Link>
+          )}
         </div>
 
         {/* Genre Badges Pills */}
