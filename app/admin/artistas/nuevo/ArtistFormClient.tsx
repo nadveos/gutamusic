@@ -98,7 +98,7 @@ export const ArtistFormClient: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [aiTokenUsage, setAiTokenUsage] = useState<any>(null);
-  const [aiModelName, setAiModelName] = useState<string>('gemini-2.5-flash');
+  const [aiModelName, setAiModelName] = useState<string>('gemini-3.5-flash');
   const [isAiLoading, setIsAiLoading] = useState(false);
   const [isEnrichModalOpen, setIsEnrichModalOpen] = useState(false);
   const [enrichModalMode, setEnrichModalMode] = useState<EnrichMode>('all');

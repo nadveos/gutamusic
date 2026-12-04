@@ -69,7 +69,7 @@ async function callGeminiEphemerides(prompt: string, apiKey: string) {
         const response = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          signal: AbortSignal.timeout(35000),
+          signal: AbortSignal.timeout(45000),
           body: JSON.stringify({
             contents: [{ parts: [{ text: prompt }] }],
             tools: [{ googleSearch: {} }],
@@ -151,7 +151,7 @@ async function callGeminiEphemerides(prompt: string, apiKey: string) {
       const response = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        signal: AbortSignal.timeout(35000),
+        signal: AbortSignal.timeout(45000),
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
           generationConfig: {
@@ -199,9 +199,9 @@ async function callGeminiEphemerides(prompt: string, apiKey: string) {
 // =========================================================================
 async function callGeminiWithLog(prompt: string, apiKey: string) {
   const allModels = [
-    'gemini-2.5-flash',
-    'gemini-2.0-flash',
-    'gemini-1.5-flash',
+    'gemini-3.5-flash',
+    'gemini-3.5-flash-lite',
+    'gemini-3.6-flash',
   ];
   let lastError: Error | null = null;
 
@@ -211,7 +211,7 @@ async function callGeminiWithLog(prompt: string, apiKey: string) {
       const response = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        signal: AbortSignal.timeout(35000),
+        signal: AbortSignal.timeout(45000),
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
           generationConfig: {
@@ -222,7 +222,12 @@ async function callGeminiWithLog(prompt: string, apiKey: string) {
         }),
       });
 
-      if (!response.ok) continue;
+      if (!response.ok) {
+        const errBody = await response.text().catch(() => '');
+        console.warn(`⚠️ [AI] ${model} error ${response.status}: ${errBody.slice(0, 200)}`);
+        lastError = new Error(`${response.status} on ${model}`);
+        continue;
+      }
 
       const rawText = await response.text();
       let resultJson: any = {};
