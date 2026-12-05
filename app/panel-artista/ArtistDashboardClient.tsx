@@ -342,9 +342,11 @@ export function ArtistDashboardClient() {
       }
 
       // Integrar discografía evitando duplicados
-      const existingTitles = new Set(formData.discography.map((d: any) => d.title.toLowerCase().trim()));
+      const existingTitles = new Set(
+        formData.discography.map((d: any) => String(d?.title || '').toLowerCase().trim())
+      );
       const newItems = (data.discography || []).filter(
-        (d: any) => !existingTitles.has(d.title.toLowerCase().trim())
+        (d: any) => d?.title && !existingTitles.has(String(d.title).toLowerCase().trim())
       );
 
       const mergedDiscography = [...formData.discography, ...newItems];
@@ -365,12 +367,12 @@ export function ArtistDashboardClient() {
       if (data.hasDiscrepancies) {
         setMessage({
           type: 'info',
-          text: `Se asociaron ${newItems.length} lanzamientos de Spotify. Nota: Se detectaron discrepancias que serán revisadas por el moderador.`,
+          text: `Se asociaron ${newItems.length} lanzamientos de Spotify. Recordá presionar «Guardar Cambios» arriba a la derecha para enviar o actualizar tu ficha.`,
         });
       } else {
         setMessage({
           type: 'success',
-          text: `¡Perfil de Spotify verificado! Se incorporaron ${newItems.length} lanzamientos automáticamente.`,
+          text: `¡Perfil de Spotify verificado! Se incorporaron ${newItems.length} lanzamientos automáticamente. Presioná «Guardar Cambios» para guardar tu ficha.`,
         });
       }
     } catch (err) {
@@ -383,6 +385,7 @@ export function ArtistDashboardClient() {
   // Guardar Cambios (Crear o Actualizar)
   const handleSave = async () => {
     if (!formData.stageName.trim()) {
+      setActiveTab('bio');
       setMessage({ type: 'error', text: 'El nombre del proyecto es obligatorio.' });
       return;
     }
@@ -396,6 +399,7 @@ export function ArtistDashboardClient() {
       const method = isNew ? 'POST' : 'PUT';
       const savedReferral =
         typeof window !== 'undefined' ? localStorage.getItem('guta_referral_source') || '' : '';
+      const safeGenres = formData.genres.length > 0 ? formData.genres : (['Pop'] as GenreType[]);
       const mergedSocials = {
         ...formData.socials,
         ...(savedReferral && !(formData.socials as any)?.referralSource
@@ -404,8 +408,20 @@ export function ArtistDashboardClient() {
         aiLevel: formData.aiLevel,
       };
       const payload = isNew
-        ? { ...formData, socials: mergedSocials, referralSource: (mergedSocials as any).referralSource || '', aiLevel: formData.aiLevel }
-        : { id: artist.id, ...formData, socials: mergedSocials, aiLevel: formData.aiLevel };
+        ? {
+            ...formData,
+            genres: safeGenres,
+            socials: mergedSocials,
+            referralSource: (mergedSocials as any).referralSource || '',
+            aiLevel: formData.aiLevel,
+          }
+        : {
+            id: artist.id,
+            ...formData,
+            genres: safeGenres,
+            socials: mergedSocials,
+            aiLevel: formData.aiLevel,
+          };
 
       const res = await fetch(url, {
         method,
@@ -854,10 +870,12 @@ export function ArtistDashboardClient() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-[#aba79e] block">Provincia</label>
+                <label className="text-[11px] font-semibold text-[#aba79e] block">
+                  Provincia / Región <span className="text-[#78746c] font-normal">(opcional)</span>
+                </label>
                 <input
                   type="text"
-                  placeholder="Ej. Jujuy"
+                  placeholder="Ej. Jujuy / Región"
                   value={formData.province}
                   onChange={(e) => setFormData({ ...formData, province: e.target.value })}
                   className="w-full px-3 py-2 rounded-xl bg-[#18191e] border border-[#2e3039] text-[#f3f1ec] text-xs focus:outline-none focus:border-[#d97d64]"

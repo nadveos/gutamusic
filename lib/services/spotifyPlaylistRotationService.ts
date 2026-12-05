@@ -218,7 +218,7 @@ async function getArtistTopTrackUris(
   if (uris.length === 0) {
     try {
       const albumsRes = await fetch(
-        `https://api.spotify.com/v1/artists/${artistId}/albums?include_groups=album,single,appears_on&market=AR&limit=3`,
+        `https://api.spotify.com/v1/artists/${artistId}/albums?include_groups=album,single,appears_on&limit=3`,
         {
           headers: { Authorization: `Bearer ${token}` },
           cache: 'no-store',
@@ -230,7 +230,7 @@ async function getArtistTopTrackUris(
         for (const alb of albums) {
           if (uris.length >= maxTracks) break;
           const tracksRes = await fetch(
-            `https://api.spotify.com/v1/albums/${alb.id}/tracks?market=AR&limit=${maxTracks}`,
+            `https://api.spotify.com/v1/albums/${alb.id}/tracks?limit=${maxTracks}`,
             {
               headers: { Authorization: `Bearer ${token}` },
               cache: 'no-store',
@@ -268,7 +268,7 @@ async function getAlbumTrackUris(
   const trackTitles: string[] = [];
   try {
     const res = await fetch(
-      `https://api.spotify.com/v1/albums/${albumId}/tracks?market=AR&limit=${maxTracks}`,
+      `https://api.spotify.com/v1/albums/${albumId}/tracks?limit=${maxTracks}`,
       {
         headers: { Authorization: `Bearer ${token}` },
         cache: 'no-store',

@@ -123,18 +123,36 @@ export async function updateApplicationStatus({
       });
     }
   } else if (status === 'approved' && appRecord) {
-    const baseSlug = (appRecord.stageName || 'artista')
+    const rawBaseSlug = (appRecord.stageName || 'artista')
       .toLowerCase()
       .trim()
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/(^-|-$)/g, '');
+    const baseSlug = rawBaseSlug || 'artista';
 
     const slugExists = allArtists.some((a: any) => a.slug === baseSlug);
     const slug = slugExists
       ? `${baseSlug}-${Math.random().toString(36).substring(2, 6)}`
       : baseSlug;
+
+    const appCountry = (appRecord.country || '').trim() || 'Argentina';
+    const appCity = (appRecord.city || '').trim() || (appRecord.province || '').trim() || appCountry;
+    const appProvince = (appRecord.province || '').trim() || appCity;
+    const rawGenres = Array.isArray(appRecord.genres)
+      ? appRecord.genres.filter(Boolean)
+      : appRecord.genres
+      ? [appRecord.genres]
+      : [];
+    const appGenres = rawGenres.length > 0 ? rawGenres : ['Pop'];
+    const appBio =
+      (appRecord.bio || '').trim() ||
+      `${appRecord.stageName} — Proyecto musical de ${appGenres.join(', ')} (${appCountry}).`;
+    const validPhotoUrl =
+      typeof appRecord.photoUrl === 'string' && /^https?:\/\//i.test(appRecord.photoUrl.trim())
+        ? appRecord.photoUrl.trim()
+        : '';
 
     try {
       artistRecord = await pb.collection('artists').create({
@@ -143,18 +161,16 @@ export async function updateApplicationStatus({
         owner: matchingUser?.id || '',
         realName: appRecord.contactName || appRecord.stageName,
         contactEmail: appRecord.email || '',
-        genres: Array.isArray(appRecord.genres)
-          ? appRecord.genres
-          : [appRecord.genres || 'Folklore'],
-        city: appRecord.city || '',
-        province: appRecord.province || '',
-        country: appRecord.country || 'Argentina',
-        shortBio: (appRecord.bio || '').substring(0, 140),
-        bio: appRecord.bio || '',
+        genres: appGenres,
+        city: appCity,
+        province: appProvince,
+        country: appCountry,
+        shortBio: appBio.replace(/<[^>]+>/g, '').substring(0, 140),
+        bio: appBio,
         photoUrl:
-          appRecord.photoUrl ||
+          validPhotoUrl ||
           'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?q=80&w=800',
-        bannerUrl: appRecord.photoUrl || '',
+        bannerUrl: validPhotoUrl,
         quotes: '',
         featured: false,
         featuredOfWeek: false,
@@ -163,7 +179,7 @@ export async function updateApplicationStatus({
         discography: [],
         agenda: [],
         press: [],
-        gallery: appRecord.photoUrl ? [appRecord.photoUrl] : [],
+        gallery: validPhotoUrl ? [validPhotoUrl] : [],
         status: 'approved',
         createdDate: new Date().toISOString().split('T')[0],
       });

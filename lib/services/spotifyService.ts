@@ -160,7 +160,7 @@ function normalizeNameForMatch(s: string): string {
     .trim()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9\s]/g, '')
+    .replace(/[^\p{L}\p{N}\s]/gu, '')
     .replace(/\s+/g, ' ');
 }
 
@@ -440,26 +440,36 @@ export interface SpotifyAlbumItem {
 
 export async function getSpotifyArtistDiscography(artistId: string): Promise<SpotifyAlbumItem[]> {
   const cleanId = extractSpotifyArtistId(artistId) || artistId.trim();
-  const token = await getSpotifyAccessToken();
+  let token = await getSpotifyAccessToken();
 
   if (token) {
     try {
       const allItems: any[] = [];
-      const limit = 20;
+      // Spotify Web API limita 'limit' a un máximo de 10 en /v1/artists/{id}/albums (limit=20 devuelve 400 Invalid limit)
+      const limit = 10;
 
-      // 1. Consultar álbumes y sencillos propios (con market=AR para asegurar disponibilidad regional)
+      // 1. Consultar álbumes y sencillos propios globalmente (sin filtrar por market=AR para soportar artistas internacionales)
       for (const group of ['album', 'single']) {
         let offset = 0;
-        while (offset < 40) {
-          const res = await fetch(
-            `https://api.spotify.com/v1/artists/${cleanId}/albums?include_groups=${group}&market=AR&limit=${limit}&offset=${offset}`,
-            {
-              headers: { Authorization: `Bearer ${token}` },
-              cache: 'no-store',
+        while (offset < 50) {
+          const albumUrl = `https://api.spotify.com/v1/artists/${cleanId}/albums?include_groups=${group}&limit=${limit}&offset=${offset}`;
+          let res = await fetch(albumUrl, {
+            headers: { Authorization: `Bearer ${token}` },
+            cache: 'no-store',
+          });
+
+          if (res.status === 401) {
+            token = await getSpotifyAccessToken(true);
+            if (token) {
+              res = await fetch(albumUrl, {
+                headers: { Authorization: `Bearer ${token}` },
+                cache: 'no-store',
+              });
             }
-          );
+          }
 
           if (!res.ok) {
+            console.warn(`⚠️ Spotify albums (${group}) respondió ${res.status} para artista ${cleanId}`);
             break;
           }
 
@@ -477,7 +487,7 @@ export async function getSpotifyArtistDiscography(artistId: string): Promise<Spo
       // 2. Si el artista aún no tiene álbumes/singles principales, revisar 'appears_on' y 'compilation'
       if (allItems.length === 0) {
         const resAppears = await fetch(
-          `https://api.spotify.com/v1/artists/${cleanId}/albums?include_groups=appears_on,compilation&market=AR&limit=20`,
+          `https://api.spotify.com/v1/artists/${cleanId}/albums?include_groups=appears_on,compilation&limit=${limit}`,
           {
             headers: { Authorization: `Bearer ${token}` },
             cache: 'no-store',

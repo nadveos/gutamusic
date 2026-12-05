@@ -187,7 +187,8 @@ export async function POST(req: NextRequest) {
     const seenTitles = new Set<string>();
 
     const normalizeTitle = (t: string) =>
-      t.toLowerCase().trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+      t.toLowerCase().trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]/gu, '') ||
+      t.toLowerCase().trim();
 
     for (const sp of spotifyAlbums) {
       if (!sp.title) continue;
