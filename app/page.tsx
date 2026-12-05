@@ -20,8 +20,10 @@ import { getSpotifyPlaylist } from '../lib/services/spotifyService';
 import { getProfessionalsFromDb } from '../lib/services/professionalsService';
 
 export default async function HomePage() {
-  // Asegurar en segundo plano que las efemérides del día de hoy estén sincronizadas en PocketBase
-  MusicDataService.getTodayEphemerides().catch(() => {});
+  // Asegurar en segundo plano (solo en runtime, nunca en next build) que las efemérides de hoy estén en PocketBase
+  if (process.env.NEXT_PHASE !== 'phase-production-build') {
+    MusicDataService.getTodayEphemerides().catch(() => {});
+  }
 
   const playlistId = process.env.NEXT_PUBLIC_SPOTIFY_PLAYLIST_ID || '5eprX7q6HoedI2nnnHEE2H';
 

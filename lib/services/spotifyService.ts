@@ -27,7 +27,8 @@ export async function getSpotifyAccessToken(forceRefresh = false): Promise<strin
         'Content-Type': 'application/x-www-form-urlencoded',
       },
       body: 'grant_type=client_credentials',
-      cache: 'no-store',
+      signal: AbortSignal.timeout(10000),
+      ...(forceRefresh ? { cache: 'no-store' as const } : { next: { revalidate: 3000 } }),
     });
 
     if (!res.ok) {

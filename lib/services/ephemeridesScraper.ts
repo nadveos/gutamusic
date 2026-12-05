@@ -157,7 +157,8 @@ export async function scrapeEfeEme(day: number, month: number): Promise<ScrapedE
   try {
     const res = await fetch(url, {
       headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
-      cache: 'no-store',
+      signal: AbortSignal.timeout(10000),
+      next: { revalidate: 3600 },
     });
 
     if (!res.ok) return [];
@@ -216,7 +217,8 @@ export async function scrapeFolkloreTradiciones(day: number, month: number): Pro
   try {
     const res = await fetch(url, {
       headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' },
-      cache: 'no-store',
+      signal: AbortSignal.timeout(10000),
+      next: { revalidate: 3600 },
     });
 
     if (!res.ok) return [];
@@ -278,7 +280,8 @@ export async function scrapeCRock(day: number, month: number): Promise<ScrapedEp
   try {
     const res = await fetch(url, {
       headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' },
-      cache: 'no-store',
+      signal: AbortSignal.timeout(10000),
+      next: { revalidate: 3600 },
     });
 
     if (!res.ok) return [];
@@ -338,7 +341,8 @@ export async function scrapeMiaFM(day: number, month: number): Promise<ScrapedEp
     try {
       const res = await fetch(url, {
         headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' },
-        cache: 'no-store',
+        signal: AbortSignal.timeout(8000),
+        next: { revalidate: 3600 },
       });
 
       if (!res.ok) continue;

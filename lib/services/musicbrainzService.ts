@@ -85,6 +85,7 @@ export async function fetchMusicBrainz<T = any>(endpoint: string, queryParams: R
         'User-Agent': MB_USER_AGENT,
         'Accept': 'application/json',
       },
+      signal: AbortSignal.timeout(10000),
       next: { revalidate: 86400 },
     });
 
@@ -219,6 +220,7 @@ export async function fetchLatamMusicEphemeridesFromWikidata(day: number, month:
         'User-Agent': MB_USER_AGENT,
         'Accept': 'application/sparql-results+json',
       },
+      signal: AbortSignal.timeout(12000),
       next: { revalidate: 86400 },
     });
 

@@ -686,6 +686,11 @@ export class MusicDataService {
     const items = await this.getEphemeridesForDate(currentDay, currentMonth);
     if (items.length > 0) return items;
 
+    // Evitar raspado pesado y escrituras externas durante `next build` (se sincroniza en runtime / cliente)
+    if (process.env.NEXT_PHASE === 'phase-production-build') {
+      return [];
+    }
+
     const dateKey = `${currentDay}-${currentMonth}`;
     const existingSync = syncingEphemeridesMap.get(dateKey);
     if (existingSync) {
