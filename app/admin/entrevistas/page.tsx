@@ -10,7 +10,7 @@ export const metadata = {
 };
 
 export default async function AdminEntrevistasPage() {
-  const interviews = await MusicDataService.getInterviews();
+  const interviews = await MusicDataService.getInterviews({ includeScheduled: true });
 
   return <AdminEntrevistasClient initialInterviews={interviews} />;
 }

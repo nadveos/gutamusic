@@ -56,6 +56,7 @@ export const InterviewFormClient: React.FC<InterviewFormClientProps> = ({ initia
     thumbnailUrl: '',
     featured: false,
     category: 'Acústico GUTA' as 'Estudio' | 'En Vivo' | 'Acústico GUTA' | 'Especial',
+    publishAt: '',
   });
 
   const [newHighlight, setNewHighlight] = useState('');
@@ -117,6 +118,7 @@ export const InterviewFormClient: React.FC<InterviewFormClientProps> = ({ initia
             thumbnailUrl: record.thumbnailUrl || '',
             featured: Boolean(record.featured),
             category: record.category || 'Acústico GUTA',
+            publishAt: record.publishAt ? String(record.publishAt).slice(0, 16) : '',
           });
         }
       } catch (err: any) {
@@ -287,6 +289,11 @@ Con una ejecución acústica impecable que conmovió a todo el equipo, ${artistN
       thumbnailUrl: formData.thumbnailUrl.trim(),
       featured: formData.featured,
       category: formData.category,
+      publishAt: formData.publishAt.trim()
+        ? formData.publishAt.trim().length === 16
+          ? `${formData.publishAt.trim()}:00-03:00`
+          : formData.publishAt.trim()
+        : '',
     };
 
     try {
@@ -765,9 +772,24 @@ Con una ejecución acústica impecable que conmovió a todo el equipo, ${artistN
           </div>
         </div>
 
-        {/* Featured Checkbox */}
-        <div className="pt-2 border-t border-[#2d2f38]">
-          <label className="flex items-center gap-2.5 cursor-pointer">
+        {/* Publicación programada + Featured Checkbox */}
+        <div className="pt-3 border-t border-[#2d2f38] grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+          <div>
+            <label className="text-[11px] text-[#aba79e] font-semibold block mb-1">
+              ⏰ Programar publicación (hora Argentina) <span className="text-[#8c887f] font-normal">(Opcional)</span>
+            </label>
+            <input
+              type="datetime-local"
+              value={formData.publishAt}
+              onChange={(e) => setFormData({ ...formData, publishAt: e.target.value })}
+              className="w-full px-3 py-2 rounded-xl bg-[#18191e] border border-[#2e3039] text-[#f3f1ec] text-xs focus:outline-none focus:border-[#d97d64]"
+            />
+            <p className="text-[10px] text-[#8c887f] mt-1">
+              Dejalo vacío para publicar ahora mismo. Si elegís una fecha futura, saldrá al aire automáticamente a esa hora.
+            </p>
+          </div>
+
+          <label className="flex items-center gap-2.5 cursor-pointer pt-2 sm:pt-4">
             <input
               type="checkbox"
               checked={formData.featured}

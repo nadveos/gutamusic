@@ -186,6 +186,7 @@ export interface Interview {
   thumbnailUrl: string;
   featured?: boolean;
   category: 'Estudio' | 'En Vivo' | 'Acústico GUTA' | 'Especial';
+  publishAt?: string;
 }
 
 export interface EphemerisItem {

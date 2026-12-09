@@ -3,34 +3,40 @@ import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { MusicDataService } from '../../../lib/api';
-import { Radio, User, Calendar, ArrowLeft, CheckCircle2 } from 'lucide-react';
+import { MusicDataService, isInterviewScheduledInFuture } from '../../../lib/api';
+import { Radio, User, Calendar, ArrowLeft, CheckCircle2, Clock } from 'lucide-react';
 import { ShareButton } from '../../../components/ShareButton';
 import { EditorialRenderer } from '../../../components/EditorialRenderer';
 
 export const revalidate = 120;
 
-const getCachedInterviewBySlug = cache(async (slug: string) => {
-  return MusicDataService.getInterviewBySlug(slug);
+const getCachedInterviewBySlug = cache(async (slug: string, includeScheduled = false) => {
+  return MusicDataService.getInterviewBySlug(slug, { includeScheduled });
 });
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams?: Promise<{ preview?: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const interview = await getCachedInterviewBySlug(slug);
+  const resolvedSearch = searchParams ? await searchParams : {};
+  const isPreview = resolvedSearch?.preview === 'admin';
+  const interview = await getCachedInterviewBySlug(slug, isPreview);
 
   if (!interview) {
     return { title: 'Entrevista No Encontrada | GUTA MÚSICA' };
   }
 
   const thumb = interview.thumbnailUrl || interview.artistPhoto || '';
+  const isScheduled = isInterviewScheduledInFuture(interview.publishAt);
 
   return {
     title: `${interview.title} | GUTA MÚSICA`,
     description: interview.summary,
+    ...(isScheduled ? { robots: { index: false, follow: false } } : {}),
     alternates: {
       canonical: `/entrevistas/${encodeURIComponent(interview.slug)}`,
     },
@@ -53,15 +59,32 @@ function getEmbedVideoUrl(url: string): string {
 
 export default async function InterviewDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams?: Promise<{ preview?: string }>;
 }) {
   const { slug } = await params;
-  const interview = await getCachedInterviewBySlug(slug);
+  const resolvedSearch = searchParams ? await searchParams : {};
+  const isPreview = resolvedSearch?.preview === 'admin';
+  const interview = await getCachedInterviewBySlug(slug, isPreview);
 
   if (!interview) {
     notFound();
   }
+
+  const isScheduled = isInterviewScheduledInFuture(interview.publishAt);
+  const scheduledLabel =
+    isScheduled && interview.publishAt
+      ? new Intl.DateTimeFormat('es-AR', {
+          timeZone: 'America/Argentina/Buenos_Aires',
+          day: '2-digit',
+          month: 'long',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+        }).format(new Date(interview.publishAt))
+      : '';
 
   // Fetch artist profile + full artist catalog in parallel (for auto-linking)
   const [artist, allArtists] = await Promise.all([
@@ -79,6 +102,15 @@ export default async function InterviewDetailPage({
 
   return (
     <article className="max-w-4xl mx-auto space-y-8">
+      {isScheduled && (
+        <div className="p-4 rounded-xl bg-[#e6cca0]/15 border border-[#e6cca0]/45 text-[#e6cca0] text-xs flex items-center gap-2.5">
+          <Clock className="w-4 h-4 shrink-0 text-[#d97d64]" />
+          <span>
+            <strong>Vista Previa Administrativa:</strong> Esta editorial está programada para salir al aire automáticamente el <strong>{scheduledLabel} hs (Argentina)</strong>. Todavía está oculta al público.
+          </span>
+        </div>
+      )}
+
       {/* Top Nav & Share */}
       <div className="flex items-center justify-between gap-4">
         <Link

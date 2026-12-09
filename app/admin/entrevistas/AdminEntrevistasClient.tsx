@@ -265,21 +265,42 @@ export const AdminEntrevistasClient: React.FC<AdminEntrevistasClientProps> = ({
                         </span>
                       </td>
                       <td className="py-3 px-3">
-                        {item.featured ? (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-sand-soft whitespace-nowrap">
-                            Destacada
-                          </span>
-                        ) : (
-                          <span className="text-[#78746c]">Estándar</span>
-                        )}
+                        <div className="flex flex-col gap-1">
+                          {item.publishAt && Date.parse(item.publishAt) > Date.now() && (
+                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#142530] text-[#67e8f9] border border-[#06b6d4]/40 whitespace-nowrap self-start">
+                              ⏰ Programada ({new Intl.DateTimeFormat('es-AR', {
+                                timeZone: 'America/Argentina/Buenos_Aires',
+                                day: '2-digit',
+                                month: '2-digit',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              }).format(new Date(item.publishAt))} hs)
+                            </span>
+                          )}
+                          {item.featured ? (
+                            <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-sand-soft whitespace-nowrap self-start">
+                              Destacada
+                            </span>
+                          ) : (
+                            <span className="text-[#78746c]">Estándar</span>
+                          )}
+                        </div>
                       </td>
                       <td className="py-3 px-4 text-right whitespace-nowrap">
                         <div className="flex items-center justify-end gap-1.5">
                           <Link
-                            href={`/entrevistas/${item.slug}`}
+                            href={
+                              item.publishAt && Date.parse(item.publishAt) > Date.now()
+                                ? `/entrevistas/${item.slug}?preview=admin`
+                                : `/entrevistas/${item.slug}`
+                            }
                             target="_blank"
                             className="p-1.5 rounded-lg bg-[#24252c] hover:bg-[#2e303b] text-[#aba79e] hover:text-[#f3f1ec] transition-colors"
-                            title="Ver en portal"
+                            title={
+                              item.publishAt && Date.parse(item.publishAt) > Date.now()
+                                ? 'Vista previa administrativa (programada)'
+                                : 'Ver en portal'
+                            }
                           >
                             <Eye className="w-3.5 h-3.5" />
                           </Link>

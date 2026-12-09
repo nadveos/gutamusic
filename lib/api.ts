@@ -36,6 +36,13 @@ import { pb, ensureServerSuperUserAuth, getServerAdminPb } from './pocketbase';
 
 const syncingEphemeridesMap = new Map<string, Promise<EphemerisItem[]>>();
 
+export function isInterviewScheduledInFuture(publishAt?: string): boolean {
+  if (!publishAt || typeof publishAt !== 'string' || !publishAt.trim()) return false;
+  const ts = Date.parse(publishAt.trim());
+  if (isNaN(ts)) return false;
+  return ts > Date.now();
+}
+
 export function getArgentinaDayMonth(): { day: number; month: number } {
   try {
     const parts = new Intl.DateTimeFormat('en-US', {
@@ -507,13 +514,17 @@ export class MusicDataService {
   }
 
   // INTERVIEWS
-  static async getInterviews(): Promise<Interview[]> {
+  static async getInterviews(options?: { includeScheduled?: boolean }): Promise<Interview[]> {
     try {
       await syncServerAuth();
       const records = await pb.collection('interviews').getFullList<any>({
         requestKey: null,
       });
       if (records && records.length > 0) {
+        const visibleRecords = options?.includeScheduled
+          ? records
+          : records.filter((r) => !isInterviewScheduledInFuture(r.publishAt));
+        if (visibleRecords.length === 0) return [];
         const parseInterviewTimestamp = (dateStr?: string, createdStr?: string): number => {
           if (dateStr) {
             const direct = Date.parse(dateStr);
@@ -562,7 +573,7 @@ export class MusicDataService {
           return 4;
         };
 
-        const mapped: (Interview & { _ts: number })[] = records.map((r) => {
+        const mapped: (Interview & { _ts: number })[] = visibleRecords.map((r) => {
           const haystack = `${r.artistName || ''} ${r.title || ''} ${r.slug || ''}`.toLowerCase();
           const isPinnedFeatured =
             Boolean(r.featured) ||
@@ -589,7 +600,8 @@ export class MusicDataService {
             thumbnailUrl: normalizeImageUrl(r.thumbnailUrl || r.artistPhoto, '/brand/guta-musica-logo.png'),
             featured: isPinnedFeatured,
             category: r.category,
-            _ts: parseInterviewTimestamp(r.date, r.created),
+            publishAt: r.publishAt || '',
+            _ts: parseInterviewTimestamp(r.date, r.publishAt || r.created),
           };
         });
 
@@ -607,7 +619,10 @@ export class MusicDataService {
     return [];
   }
 
-  static async getInterviewBySlug(slug: string): Promise<Interview | null> {
+  static async getInterviewBySlug(
+    slug: string,
+    options?: { includeScheduled?: boolean }
+  ): Promise<Interview | null> {
     try {
       await syncServerAuth();
       let decodedSlug = slug;
@@ -641,6 +656,9 @@ export class MusicDataService {
       }
 
       if (record) {
+        if (!options?.includeScheduled && isInterviewScheduledInFuture(record.publishAt)) {
+          return null;
+        }
         return {
           id: record.id,
           slug: record.slug,
@@ -660,6 +678,7 @@ export class MusicDataService {
           thumbnailUrl: normalizeImageUrl(record.thumbnailUrl || record.artistPhoto, '/brand/guta-musica-logo.png'),
           featured: Boolean(record.featured),
           category: record.category,
+          publishAt: record.publishAt || '',
         };
       }
     } catch (e) {}
