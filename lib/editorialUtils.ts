@@ -72,6 +72,27 @@ function applyArtistLinks(text: string, artists: ArtistRef[]): string {
 }
 
 /**
+ * Strips raw Markdown tokens from plain-text fields (summary, subtitle, title, shortBio, keyHighlights)
+ * so raw `**bold**`, `*italic*`, `[label](url)`, `==highlight==`, or `# heading` never leak into cards or SEO tags.
+ */
+export function stripMarkdown(text?: string): string {
+  if (!text || typeof text !== 'string') return '';
+  return text
+    .replace(/!\[([^\]]*)\]\([^)]+\)/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/==([^=\n]+)==/g, '$1')
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/__([^_]+)__/g, '$1')
+    .replace(/\*\*/g, '')
+    .replace(/(^|[\s(«"'])(\*)([^*\n]+)\*/g, '$1$3')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/^\s*(?:#{1,6}|>)\s+/gm, '')
+    .replace(/\s+([,.;:!?])/g, '$1')
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim();
+}
+
+/**
  * Main function: process an editorial text string.
  * Call this before passing the text to ReactMarkdown.
  *

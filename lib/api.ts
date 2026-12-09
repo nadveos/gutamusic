@@ -29,6 +29,7 @@ function normalizeAiLevel(raw?: any, stageName?: string): ArtistAiLevel {
   return 'none';
 }
 import { DEFAULT_OFFICIAL_SOCIALS, buildSocialUrl } from './socialUtils';
+import { stripMarkdown } from './editorialUtils';
 import { getRealEphemerides } from './services/ephemeridesScraper';
 import { getWeeklyFeaturedStatus } from './services/featuredRotationService';
 import { pb, ensureServerSuperUserAuth, getServerAdminPb } from './pocketbase';
@@ -109,7 +110,7 @@ export class MusicDataService {
           province: r.province || '',
           country: r.country || 'Argentina',
           bio: r.bio || '',
-          shortBio: r.shortBio || '',
+          shortBio: stripMarkdown(r.shortBio || ''),
           photoUrl: normalizeImageUrl(r.photoUrl || (r.photo ? pb.files.getUrl(r, r.photo) : ''), '/brand/guta-musica-favicon-512.png'),
           bannerUrl: normalizeImageUrl(r.bannerUrl, ''),
           featured: Boolean(r.featured),
@@ -329,7 +330,7 @@ export class MusicDataService {
           province: record.province || '',
           country: record.country || 'Argentina',
           bio: record.bio || '',
-          shortBio: record.shortBio || '',
+          shortBio: stripMarkdown(record.shortBio || ''),
           photoUrl: normalizeImageUrl(record.photoUrl || (record.photo ? pb.files.getUrl(record, record.photo) : ''), '/brand/guta-musica-favicon-512.png'),
           bannerUrl: normalizeImageUrl(record.bannerUrl, ''),
           featured: Boolean(record.featured),
@@ -547,17 +548,17 @@ export class MusicDataService {
           return {
             id: r.id,
             slug: r.slug,
-            title: r.title,
-            subtitle: r.subtitle,
+            title: stripMarkdown(r.title),
+            subtitle: stripMarkdown(r.subtitle),
             artistId: r.artistId,
             artistName: r.artistName,
             artistSlug: r.artistSlug,
             artistPhoto: normalizeImageUrl(r.artistPhoto, '/brand/guta-musica-favicon-512.png'),
             host: r.host,
             date: r.date,
-            summary: r.summary,
+            summary: stripMarkdown(r.summary),
             editorialText: r.editorialText,
-            keyHighlights: Array.isArray(r.keyHighlights) ? r.keyHighlights : [],
+            keyHighlights: Array.isArray(r.keyHighlights) ? r.keyHighlights.map((h: any) => stripMarkdown(String(h || ''))) : [],
             videoUrl: r.videoUrl,
             videoPlatform: r.videoPlatform,
             thumbnailUrl: normalizeImageUrl(r.thumbnailUrl || r.artistPhoto, '/brand/guta-musica-logo.png'),
@@ -618,17 +619,17 @@ export class MusicDataService {
         return {
           id: record.id,
           slug: record.slug,
-          title: record.title,
-          subtitle: record.subtitle,
+          title: stripMarkdown(record.title),
+          subtitle: stripMarkdown(record.subtitle),
           artistId: record.artistId,
           artistName: record.artistName,
           artistSlug: record.artistSlug,
           artistPhoto: normalizeImageUrl(record.artistPhoto, '/brand/guta-musica-favicon-512.png'),
           host: record.host,
           date: record.date,
-          summary: record.summary,
+          summary: stripMarkdown(record.summary),
           editorialText: record.editorialText,
-          keyHighlights: Array.isArray(record.keyHighlights) ? record.keyHighlights : [],
+          keyHighlights: Array.isArray(record.keyHighlights) ? record.keyHighlights.map((h: any) => stripMarkdown(String(h || ''))) : [],
           videoUrl: record.videoUrl,
           videoPlatform: record.videoPlatform,
           thumbnailUrl: normalizeImageUrl(record.thumbnailUrl || record.artistPhoto, '/brand/guta-musica-logo.png'),

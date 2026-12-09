@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Artist, VideoPlatform } from '../../../../lib/types';
 import { pb } from '../../../../lib/pocketbase';
+import { stripMarkdown } from '../../../../lib/editorialUtils';
 import { ImageUploadField } from '../../../../components/admin/ImageUploadField';
 import {
   ArrowLeft,
@@ -269,18 +270,18 @@ Con una ejecución acústica impecable que conmovió a todo el equipo, ${artistN
     }
 
     const payload = {
-      title: formData.title.trim(),
+      title: stripMarkdown(formData.title),
       slug: formData.slug.trim(),
-      subtitle: formData.subtitle.trim(),
+      subtitle: stripMarkdown(formData.subtitle),
       artistId: formData.artistId,
       artistName: formData.artistName.trim(),
       artistSlug: formData.artistSlug.trim() || formData.slug.trim(),
       artistPhoto: formData.artistPhoto,
       host: formData.host.trim(),
       date: formData.date.trim(),
-      summary: formData.summary.trim(),
+      summary: stripMarkdown(formData.summary),
       editorialText: formData.editorialText.trim(),
-      keyHighlights: formData.keyHighlights,
+      keyHighlights: formData.keyHighlights.map((h) => stripMarkdown(h)).filter(Boolean),
       videoUrl: formData.videoUrl.trim(),
       videoPlatform: formData.videoPlatform,
       thumbnailUrl: formData.thumbnailUrl.trim(),
