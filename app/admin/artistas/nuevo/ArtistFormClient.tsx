@@ -102,6 +102,8 @@ export const ArtistFormClient: React.FC = () => {
   const [isAiLoading, setIsAiLoading] = useState(false);
   const [isEnrichModalOpen, setIsEnrichModalOpen] = useState(false);
   const [enrichModalMode, setEnrichModalMode] = useState<EnrichMode>('all');
+  const [originalSlug, setOriginalSlug] = useState<string>('');
+  const [originalSocials, setOriginalSocials] = useState<Record<string, any>>({});
 
   const handleApplyEnrichment = async (
     newDiscography: DiscographyItem[],
@@ -152,6 +154,7 @@ export const ArtistFormClient: React.FC = () => {
           discography: updatedDiscography,
           agenda: updatedAgenda,
           socials: {
+            ...originalSocials,
             spotify: updatedSpotify.trim() || undefined,
             youtube: formData.youtube.trim() || undefined,
             instagram: formData.instagram.trim() || undefined,
@@ -199,6 +202,8 @@ export const ArtistFormClient: React.FC = () => {
         }
 
         if (record) {
+          setOriginalSlug(record.slug || '');
+          setOriginalSocials(record.socials && typeof record.socials === 'object' ? record.socials : {});
           setFormData({
             stageName: record.stageName || '',
             realName: record.realName || '',
@@ -397,13 +402,15 @@ export const ArtistFormClient: React.FC = () => {
     setErrorMessage('');
     setSuccessMessage('');
 
-    const slug = formData.stageName
-      .toLowerCase()
-      .trim()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/(^-|-$)/g, '');
+    const computedSlug =
+      formData.stageName
+        .toLowerCase()
+        .trim()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)/g, '') || 'artista';
+    const slug = editId && originalSlug ? originalSlug : computedSlug;
 
     // Ensure URLs are valid http(s) URLs or empty string to satisfy PocketBase schema
     const cleanPhotoUrl = formData.photoUrl.trim();
@@ -469,9 +476,16 @@ export const ArtistFormClient: React.FC = () => {
       featured: formData.featured,
       featuredOfWeek: formData.featuredOfWeek,
       featuredOfWeekDate: formData.featuredOfWeek
-        ? (formData.featuredOfWeekDate || new Date().toISOString().split('T')[0])
+        ? (formData.featuredOfWeekDate ||
+            new Intl.DateTimeFormat('en-CA', {
+              timeZone: 'America/Argentina/Buenos_Aires',
+              year: 'numeric',
+              month: '2-digit',
+              day: '2-digit',
+            }).format(new Date()))
         : '',
       socials: {
+        ...originalSocials,
         spotify: formData.spotify.trim(),
         youtube: formData.youtube.trim(),
         instagram: formData.instagram.trim(),
@@ -492,9 +506,17 @@ export const ArtistFormClient: React.FC = () => {
         setSuccessMessage(`¡Artista "${formData.stageName}" creado en PocketBase!`);
       }
 
+      // Invalidar caché ISR de la Home y del directorio al instante
+      await fetch('/api/admin/artists/featured', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ slug }),
+      }).catch(() => {});
+
+      router.refresh();
       setTimeout(() => {
         router.push('/admin/artistas');
-      }, 1000);
+      }, 800);
     } catch (err: any) {
       console.error('Error saving artist:', err);
       let detail = err?.message || 'Verificá tus permisos de PocketBase';
@@ -703,7 +725,7 @@ export const ArtistFormClient: React.FC = () => {
                 onChange={(e) => setFormData({ ...formData, featured: e.target.checked })}
                 className="rounded accent-[#d97d64]"
               />
-              <span className="font-semibold">Artista Destacado (Consagrado / Fijo permanente)</span>
+              <span className="font-semibold">⭐ Artista Consagrado (Hero Principal del Home — Fijo permanente)</span>
             </label>
 
             <label className="flex items-center gap-2 cursor-pointer text-[#aba79e] hover:text-[#f3f1ec]">
@@ -712,17 +734,23 @@ export const ArtistFormClient: React.FC = () => {
                 checked={formData.featuredOfWeek}
                 onChange={(e) => {
                   const checked = e.target.checked;
+                  const todayArg = new Intl.DateTimeFormat('en-CA', {
+                    timeZone: 'America/Argentina/Buenos_Aires',
+                    year: 'numeric',
+                    month: '2-digit',
+                    day: '2-digit',
+                  }).format(new Date());
                   setFormData({
                     ...formData,
                     featuredOfWeek: checked,
                     featuredOfWeekDate: checked
-                      ? (formData.featuredOfWeekDate || new Date().toISOString().split('T')[0])
+                      ? (formData.featuredOfWeekDate || todayArg)
                       : '',
                   });
                 }}
                 className="rounded accent-[#d97d64]"
               />
-              <span className="font-semibold text-[#e6cca0]">Artista de la Semana (Hero Home - 7 días automáticos)</span>
+              <span className="font-semibold text-[#e6cca0]">🔥 Destacado de la Semana (Sección Destacados Semanales — 7 días automáticos)</span>
             </label>
           </div>
 

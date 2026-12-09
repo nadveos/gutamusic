@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Artist } from '../lib/types';
-import { MapPin, ArrowRight, Radio, Sparkles } from 'lucide-react';
+import { MapPin, ArrowRight, Radio, Sparkles, ChevronLeft, ChevronRight } from 'lucide-react';
 
 interface HeroFeaturedProps {
   artist?: Artist;
@@ -31,6 +31,11 @@ export const HeroFeatured: React.FC<HeroFeaturedProps> = ({ artist, artists: raw
   const handleNext = useCallback(() => {
     if (total <= 1) return;
     setCurrentIndex((prev) => (prev + 1) % total);
+  }, [total]);
+
+  const handlePrev = useCallback(() => {
+    if (total <= 1) return;
+    setCurrentIndex((prev) => (prev - 1 + total) % total);
   }, [total]);
 
   // Autoplay con pausa en hover
@@ -155,25 +160,54 @@ export const HeroFeatured: React.FC<HeroFeaturedProps> = ({ artist, artists: raw
         </div>
       </div>
 
-      {/* Slider Indicators (if multiple featured artists) */}
+      {/* Prev / Next Arrows & Slider Indicators (if multiple featured artists) */}
       {isMultiple && (
-        <div className="absolute bottom-3 sm:bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#151618]/70 backdrop-blur-md border border-[#31333d]">
-          {artists.map((item, idx) => {
-            const isActive = idx === currentIndex;
-            return (
-              <button
-                key={item.id}
-                onClick={() => setCurrentIndex(idx)}
-                aria-label={`Ir al artista ${idx + 1}: ${item.stageName}`}
-                className={`h-2 rounded-full transition-all duration-300 ${
-                  isActive
-                    ? 'w-6 bg-[#d97d64]'
-                    : 'w-2 bg-[#4b4e5c] hover:bg-[#aba79e]'
-                }`}
-              />
-            );
-          })}
-        </div>
+        <>
+          <div className="absolute top-6 right-6 z-20 flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={handlePrev}
+              aria-label="Artista consagrado anterior"
+              className="w-8 h-8 rounded-full bg-[#151618]/80 hover:bg-[#252730] text-[#e6cca0] hover:text-[#f3f1ec] border border-[#353844] flex items-center justify-center transition-colors cursor-pointer backdrop-blur-md"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={handleNext}
+              aria-label="Siguiente artista consagrado"
+              className="w-8 h-8 rounded-full bg-[#151618]/80 hover:bg-[#252730] text-[#e6cca0] hover:text-[#f3f1ec] border border-[#353844] flex items-center justify-center transition-colors cursor-pointer backdrop-blur-md"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="absolute bottom-3 sm:bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-[#151618]/80 backdrop-blur-md border border-[#31333d] max-w-[92%] overflow-x-auto">
+            {artists.map((item, idx) => {
+              const isActive = idx === currentIndex;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setCurrentIndex(idx)}
+                  aria-label={`Ir al artista ${idx + 1}: ${item.stageName}`}
+                  className={`flex items-center gap-1.5 rounded-full transition-all duration-300 cursor-pointer whitespace-nowrap ${
+                    isActive
+                      ? 'px-2.5 py-0.5 bg-[#d97d64] text-[#151618] text-[10px] font-extrabold'
+                      : 'px-2 py-0.5 bg-transparent hover:bg-[#252730] text-[#aba79e] hover:text-[#f3f1ec] text-[10px] font-medium'
+                  }`}
+                >
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      isActive ? 'bg-[#151618]' : 'bg-[#5a5e70]'
+                    }`}
+                  />
+                  <span className="hidden sm:inline">{item.stageName}</span>
+                </button>
+              );
+            })}
+          </div>
+        </>
       )}
     </section>
   );

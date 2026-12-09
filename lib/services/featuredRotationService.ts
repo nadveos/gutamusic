@@ -9,57 +9,91 @@ export interface WeeklyFeaturedStatus {
 }
 
 /**
- * Calcula el estado de vigencia de un artista semanal (7 días corridos incluyendo el día de inicio)
+ * Devuelve la fecha actual (o de un Date dado) en formato YYYY-MM-DD en huso horario de Argentina
+ */
+export function getArgentinaDateIso(date: Date = new Date()): string {
+  try {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Argentina/Buenos_Aires',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(date);
+    const y = parts.find((p) => p.type === 'year')?.value;
+    const m = parts.find((p) => p.type === 'month')?.value;
+    const d = parts.find((p) => p.type === 'day')?.value;
+    if (y && m && d) return `${y}-${m}-${d}`;
+  } catch {}
+  return date.toISOString().split('T')[0];
+}
+
+function parseIsoDayUtcMs(isoDateStr: string): number | null {
+  const m = isoDateStr.trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) {
+    const parsed = new Date(isoDateStr);
+    if (isNaN(parsed.getTime())) return null;
+    const argIso = getArgentinaDateIso(parsed);
+    return parseIsoDayUtcMs(argIso);
+  }
+  return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+}
+
+function formatUtcDayMs(ms: number): string {
+  const d = new Date(ms);
+  const y = d.getUTCFullYear();
+  const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(d.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+/**
+ * Calcula el estado de vigencia de un artista semanal (7 días corridos en calendario argentino,
+ * incluyendo el día de inicio: día 0 = quedan 7d ... día 6 = queda 1d, día >= 7 = expirado).
  */
 export function getWeeklyFeaturedStatus(featuredOfWeekDate?: string): WeeklyFeaturedStatus {
-  if (!featuredOfWeekDate) {
-    const today = new Date();
-    const expiry = new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000);
+  const todayIso = getArgentinaDateIso();
+  const todayMs = parseIsoDayUtcMs(todayIso) ?? Date.now();
+  const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+
+  if (!featuredOfWeekDate || !featuredOfWeekDate.trim()) {
     return {
       isExpired: false,
       daysElapsed: 1,
       daysRemaining: 7,
-      startDateStr: today.toISOString().split('T')[0],
-      expiryDateStr: expiry.toISOString().split('T')[0],
+      startDateStr: todayIso,
+      expiryDateStr: formatUtcDayMs(todayMs + 7 * ONE_DAY_MS),
     };
   }
 
-  const start = new Date(featuredOfWeekDate);
-  const now = new Date();
-
-  // Si la fecha guardada es inválida
-  if (isNaN(start.getTime())) {
+  const startMs = parseIsoDayUtcMs(featuredOfWeekDate);
+  if (startMs === null) {
     return {
       isExpired: false,
       daysElapsed: 1,
       daysRemaining: 7,
-      startDateStr: new Date().toISOString().split('T')[0],
-      expiryDateStr: new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0],
+      startDateStr: todayIso,
+      expiryDateStr: formatUtcDayMs(todayMs + 7 * ONE_DAY_MS),
     };
   }
 
-  const diffMs = now.getTime() - start.getTime();
-  const diffDaysFloat = diffMs / (1000 * 60 * 60 * 24);
-
-  // 7 días completos desde que se marcó (incluyendo el día de inicio)
-  const isExpired = diffDaysFloat >= 7;
-  const daysElapsed = Math.min(7, Math.max(1, Math.floor(diffDaysFloat) + 1));
-  const daysRemaining = isExpired ? 0 : Math.max(0, 7 - Math.floor(diffDaysFloat));
-
-  const expiry = new Date(start.getTime() + 7 * 24 * 60 * 60 * 1000);
+  const diffDays = Math.max(0, Math.floor((todayMs - startMs) / ONE_DAY_MS));
+  const isExpired = diffDays >= 7;
+  const daysElapsed = Math.min(7, diffDays + 1);
+  const daysRemaining = isExpired ? 0 : Math.max(1, 7 - diffDays);
 
   return {
     isExpired,
     daysElapsed,
     daysRemaining,
-    startDateStr: start.toISOString().split('T')[0],
-    expiryDateStr: expiry.toISOString().split('T')[0],
+    startDateStr: formatUtcDayMs(startMs),
+    expiryDateStr: formatUtcDayMs(startMs + 7 * ONE_DAY_MS),
   };
 }
 
 /**
  * Revisa todos los artistas con featuredOfWeek = true en PocketBase.
- * Desmarca automáticamente a aquellos cuyo período de 7 días haya expirado.
+ * Desmarca automáticamente a aquellos cuyo período de 7 días haya expirado
+ * e inicializa la fecha de hoy si algún registro activo no tenía fecha asignada.
  * ⚠️ Los destacados principales (featured = true / consagrados) JAMÁS se tocan.
  */
 export async function checkAndRotateWeeklyFeatured() {
@@ -77,15 +111,16 @@ export async function checkAndRotateWeeklyFeatured() {
 
     const expiredArtists: { id: string; stageName: string; startDate: string }[] = [];
     const activeArtists: { id: string; stageName: string; daysRemaining: number }[] = [];
+    const todayIso = getArgentinaDateIso();
 
     for (const artist of weeklyArtists) {
-      // Si fue marcado como de la semana pero no tenía fecha asignada, inicializarla hoy
       if (!artist.featuredOfWeekDate) {
-        const todayIso = new Date().toISOString().split('T')[0];
         try {
-          await pb.collection('artists').update(artist.id, {
-            featuredOfWeekDate: todayIso,
-          });
+          await pb.collection('artists').update(
+            artist.id,
+            { featuredOfWeekDate: todayIso },
+            { requestKey: null }
+          );
         } catch {}
         activeArtists.push({
           id: artist.id,
@@ -98,12 +133,15 @@ export async function checkAndRotateWeeklyFeatured() {
       const status = getWeeklyFeaturedStatus(artist.featuredOfWeekDate);
 
       if (status.isExpired) {
-        // Expiró: desmarcar solo featuredOfWeek sin tocar featured principal
         try {
-          await pb.collection('artists').update(artist.id, {
-            featuredOfWeek: false,
-            featuredOfWeekDate: '',
-          });
+          await pb.collection('artists').update(
+            artist.id,
+            {
+              featuredOfWeek: false,
+              featuredOfWeekDate: '',
+            },
+            { requestKey: null }
+          );
           expiredArtists.push({
             id: artist.id,
             stageName: artist.stageName,

@@ -23,6 +23,7 @@ export const AdminArtistasClient: React.FC<AdminArtistasClientProps> = ({
   const [isBulkDeleteOpen, setIsBulkDeleteOpen] = useState(false);
   const [isListCollapsed, setIsListCollapsed] = useState(false);
   const [updatingAiId, setUpdatingAiId] = useState<string | null>(null);
+  const [updatingFeaturedId, setUpdatingFeaturedId] = useState<string | null>(null);
   const [notification, setNotification] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   useEffect(() => {
@@ -157,6 +158,70 @@ export const AdminArtistasClient: React.FC<AdminArtistasClientProps> = ({
     }
   };
 
+  const handleToggleFeatured = async (
+    artist: Artist,
+    opts: { featured?: boolean; featuredOfWeek?: boolean; renewWeekly?: boolean }
+  ) => {
+    setUpdatingFeaturedId(artist.id);
+    setNotification(null);
+    try {
+      const res = await fetch('/api/admin/artists/featured', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: artist.id, ...opts }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setNotification({
+          type: 'error',
+          text: data.error || 'No se pudo actualizar el estado de destacado.',
+        });
+        return;
+      }
+
+      setArtists((prev) =>
+        prev.map((a) =>
+          a.id === artist.id
+            ? {
+                ...a,
+                featured: data.artist.featured,
+                featuredOfWeek: data.artist.featuredOfWeek,
+                featuredOfWeekDate: data.artist.featuredOfWeekDate,
+              }
+            : a
+        )
+      );
+
+      if (typeof opts.featured === 'boolean') {
+        setNotification({
+          type: 'success',
+          text: opts.featured
+            ? `⭐ "${artist.stageName}" activado como Artista Consagrado en el Hero del Home.`
+            : `"${artist.stageName}" removido del Hero de Artistas Consagrados.`,
+        });
+      } else if (opts.renewWeekly) {
+        setNotification({
+          type: 'success',
+          text: `🔥 "${artist.stageName}" renovado por 7 días en Destacados de la Semana.`,
+        });
+      } else if (typeof opts.featuredOfWeek === 'boolean') {
+        setNotification({
+          type: 'success',
+          text: opts.featuredOfWeek
+            ? `🔥 "${artist.stageName}" activado por 7 días en Destacados de la Semana.`
+            : `"${artist.stageName}" removido de Destacados de la Semana.`,
+        });
+      }
+    } catch (err: any) {
+      setNotification({
+        type: 'error',
+        text: err?.message || 'Error de conexión al actualizar destacado.',
+      });
+    } finally {
+      setUpdatingFeaturedId(null);
+    }
+  };
+
   const confirmDelete = async () => {
     if (deleteTarget) {
       const id = deleteTarget.id;
@@ -223,6 +288,48 @@ export const AdminArtistasClient: React.FC<AdminArtistasClientProps> = ({
         actionHref="/admin/artistas/nuevo"
       />
 
+      {/* Resumen de Consagrados en Hero Home */}
+      {(() => {
+        const consagrados = artists.filter((a) => a.featured && a.aiLevel !== 'full_ai');
+        return (
+          <div className="p-4 rounded-2xl bg-[#1c1d24] border border-[#d97d64]/40 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="text-xs font-bold text-[#d97d64] uppercase tracking-wider">
+                ⭐ Artistas Consagrados en Hero Principal del Home ({consagrados.length})
+              </div>
+              <span className="text-[11px] text-[#8c887f]">
+                Fijos permanentes • Rotan en el carrusel superior de la portada
+              </span>
+            </div>
+            {consagrados.length === 0 ? (
+              <p className="text-xs text-[#aba79e]">
+                No hay artistas marcados como Consagrados. Usá el botón <b>⭐ Consagrado</b> en la tabla para sumarlos al Hero del Home.
+              </p>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {consagrados.map((c) => (
+                  <div
+                    key={c.id}
+                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#24252c] border border-[#d97d64]/35 text-xs text-[#f3f1ec]"
+                  >
+                    <span className="font-bold">⭐ {c.stageName}</span>
+                    <button
+                      type="button"
+                      disabled={updatingFeaturedId === c.id}
+                      onClick={() => handleToggleFeatured(c, { featured: false })}
+                      className="text-[10px] px-1.5 py-0.5 rounded bg-[#18191e] hover:bg-[#d97d64]/20 text-[#aba79e] hover:text-[#d97d64] transition-colors cursor-pointer disabled:opacity-50"
+                      title="Quitar del Hero de Consagrados"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })()}
+
       {/* Aviso de Vigencia de Artistas Destacados de la Semana */}
       {(() => {
         const weeklyFeatured = artists
@@ -230,13 +337,14 @@ export const AdminArtistasClient: React.FC<AdminArtistasClientProps> = ({
           .map((a) => ({
             artist: a,
             status: getWeeklyFeaturedStatus(a.featuredOfWeekDate),
-          }));
+          }))
+          .filter(({ status }) => !status.isExpired);
         if (weeklyFeatured.length === 0) return null;
 
         return (
           <div className="p-4 rounded-2xl bg-[#1c1d24] border border-[#e6cca0]/35 space-y-2.5">
             <div className="text-xs font-bold text-[#e6cca0] uppercase tracking-wider">
-              ⏱️ Control de Vigencia — Artistas Destacados de la Semana (7 días)
+              ⏱️ Control de Vigencia — Artistas Destacados de la Semana ({weeklyFeatured.length} activos • 7 días)
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
               {weeklyFeatured.map(({ artist, status }) => {
@@ -250,23 +358,43 @@ export const AdminArtistasClient: React.FC<AdminArtistasClientProps> = ({
                         : 'bg-[#24252c] border-[#323542]'
                     }`}
                   >
-                    <div>
-                      <strong className="text-[#f3f1ec] block">{artist.stageName}</strong>
+                    <div className="min-w-0">
+                      <strong className="text-[#f3f1ec] block truncate">{artist.stageName}</strong>
                       <span className="text-[10px] text-[#8c887f]">
-                        Vence: {status.expiryDateStr}
+                        Inicio: {status.startDateStr} • Vence: {status.expiryDateStr}
                       </span>
                     </div>
-                    <span
-                      className={`px-2 py-0.5 rounded text-[10px] font-bold whitespace-nowrap ${
-                        isSoon
-                          ? 'bg-[#d97d64] text-[#151618]'
-                          : 'bg-[#e6cca0]/20 text-[#e6cca0]'
-                      }`}
-                    >
-                      {status.daysRemaining === 1
-                        ? '⚠️ Queda 1 día'
-                        : `${isSoon ? '⚠️ ' : ''}Quedan ${status.daysRemaining} días`}
-                    </span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <span
+                        className={`px-2 py-0.5 rounded text-[10px] font-bold whitespace-nowrap ${
+                          isSoon
+                            ? 'bg-[#d97d64] text-[#151618]'
+                            : 'bg-[#e6cca0]/20 text-[#e6cca0]'
+                        }`}
+                      >
+                        {status.daysRemaining === 1
+                          ? '⚠️ Queda 1d'
+                          : `${isSoon ? '⚠️ ' : ''}${status.daysRemaining}d`}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={updatingFeaturedId === artist.id}
+                        onClick={() => handleToggleFeatured(artist, { renewWeekly: true })}
+                        className="px-1.5 py-0.5 rounded bg-[#18191e] hover:bg-[#e6cca0]/20 text-[#e6cca0] border border-[#323542] text-[10px] font-bold cursor-pointer disabled:opacity-50"
+                        title="Renovar 7 días desde hoy"
+                      >
+                        ↻ 7d
+                      </button>
+                      <button
+                        type="button"
+                        disabled={updatingFeaturedId === artist.id}
+                        onClick={() => handleToggleFeatured(artist, { featuredOfWeek: false })}
+                        className="px-1.5 py-0.5 rounded bg-[#18191e] hover:bg-[#d97d64]/20 text-[#aba79e] hover:text-[#d97d64] border border-[#323542] text-[10px] cursor-pointer disabled:opacity-50"
+                        title="Quitar de Destacados de la Semana"
+                      >
+                        ✕
+                      </button>
+                    </div>
                   </div>
                 );
               })}
@@ -472,29 +600,59 @@ export const AdminArtistasClient: React.FC<AdminArtistasClientProps> = ({
                     </td>
                     <td className="py-3 px-3">
                       <div className="flex flex-col gap-1">
-                        {artist.featured && (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#d97d64]/20 border border-[#d97d64]/40 text-[#d97d64] inline-block self-start">
-                            ⭐ Consagrado (Fijo)
-                          </span>
-                        )}
-                        {artist.featuredOfWeek && (() => {
-                          const st = getWeeklyFeaturedStatus(artist.featuredOfWeekDate);
-                          const isSoon = st.daysRemaining <= 2;
+                        <button
+                          type="button"
+                          disabled={updatingFeaturedId === artist.id}
+                          onClick={() => handleToggleFeatured(artist, { featured: !artist.featured })}
+                          title={
+                            artist.featured
+                              ? 'Quitar del Hero de Artistas Consagrados'
+                              : 'Activar como Artista Consagrado en el Hero del Home'
+                          }
+                          className={`px-2 py-0.5 rounded text-[10px] font-bold inline-flex items-center gap-1 self-start transition-colors cursor-pointer disabled:opacity-50 ${
+                            artist.featured
+                              ? 'bg-[#d97d64] text-[#151618] shadow-xs'
+                              : 'bg-[#18191e] hover:bg-[#24252c] border border-[#31333d] text-[#8c887f] hover:text-[#f3f1ec]'
+                          }`}
+                        >
+                          <span>⭐ {artist.featured ? 'Consagrado (Activo)' : 'Hacer Consagrado'}</span>
+                        </button>
+
+                        {(() => {
+                          const st = artist.featuredOfWeek
+                            ? getWeeklyFeaturedStatus(artist.featuredOfWeekDate)
+                            : null;
+                          const isActiveWeekly = Boolean(artist.featuredOfWeek && st && !st.isExpired);
+                          const isSoon = Boolean(st && st.daysRemaining <= 2);
+
                           return (
-                            <span
-                              className={`px-2 py-0.5 rounded text-[10px] font-semibold inline-block self-start ${
-                                isSoon
-                                  ? 'bg-[#d97d64]/25 border border-[#d97d64]/50 text-[#f3f1ec]'
-                                  : 'bg-[#e6cca0]/20 border border-[#e6cca0]/40 text-[#e6cca0]'
+                            <button
+                              type="button"
+                              disabled={updatingFeaturedId === artist.id}
+                              onClick={() =>
+                                handleToggleFeatured(artist, { featuredOfWeek: !isActiveWeekly })
+                              }
+                              title={
+                                isActiveWeekly
+                                  ? 'Quitar de Destacados de la Semana'
+                                  : 'Activar por 7 días en Destacados de la Semana'
+                              }
+                              className={`px-2 py-0.5 rounded text-[10px] font-semibold inline-flex items-center gap-1 self-start transition-colors cursor-pointer disabled:opacity-50 ${
+                                isActiveWeekly
+                                  ? isSoon
+                                    ? 'bg-[#d97d64]/25 border border-[#d97d64]/50 text-[#f3f1ec]'
+                                    : 'bg-[#e6cca0]/20 border border-[#e6cca0]/45 text-[#e6cca0]'
+                                  : 'bg-[#18191e] hover:bg-[#24252c] border border-[#31333d] text-[#8c887f] hover:text-[#e6cca0]'
                               }`}
                             >
-                              ⏱️ Semanal • Quedan {st.daysRemaining}d
-                            </span>
+                              <span>
+                                {isActiveWeekly && st
+                                  ? `🔥 Semanal • ${st.daysRemaining}d`
+                                  : '🔥 Semanal (7d)'}
+                              </span>
+                            </button>
                           );
                         })()}
-                        {!artist.featured && !artist.featuredOfWeek && (
-                          <span className="text-[#78746c] text-[11px]">Estándar</span>
-                        )}
                       </div>
                     </td>
                     <td className="py-3 px-4 text-right whitespace-nowrap">

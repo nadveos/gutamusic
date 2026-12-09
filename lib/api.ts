@@ -31,7 +31,7 @@ function normalizeAiLevel(raw?: any, stageName?: string): ArtistAiLevel {
 import { DEFAULT_OFFICIAL_SOCIALS, buildSocialUrl } from './socialUtils';
 import { stripMarkdown } from './editorialUtils';
 import { getRealEphemerides } from './services/ephemeridesScraper';
-import { getWeeklyFeaturedStatus } from './services/featuredRotationService';
+import { getWeeklyFeaturedStatus, getArgentinaDateIso } from './services/featuredRotationService';
 import { pb, ensureServerSuperUserAuth, getServerAdminPb } from './pocketbase';
 
 const syncingEphemeridesMap = new Map<string, Promise<EphemerisItem[]>>();
@@ -335,6 +335,7 @@ export class MusicDataService {
           bannerUrl: normalizeImageUrl(record.bannerUrl, ''),
           featured: Boolean(record.featured),
           featuredOfWeek: Boolean(record.featuredOfWeek),
+          featuredOfWeekDate: record.featuredOfWeekDate || '',
           socials: record.socials || {},
           videos: artistVideos.map((v) => ({
             ...v,
@@ -408,19 +409,43 @@ export class MusicDataService {
       if (records && records.length > 0) {
         const approved = records.filter((r) => !r.status || r.status === 'approved').reverse();
 
+        const todayIso = getArgentinaDateIso();
+        const expiredIds: string[] = [];
+        const missingDateIds: string[] = [];
+
         const weeklyRecords = approved.filter((r) => {
-          if (r.featuredOfWeek) {
-            const status = getWeeklyFeaturedStatus(r.featuredOfWeekDate);
-            if (status.isExpired) {
-              pb.collection('artists')
-                .update(r.id, { featuredOfWeek: false, featuredOfWeekDate: '' })
-                .catch(() => {});
-              return false;
-            }
+          if (!r.featuredOfWeek) return false;
+          if (!r.featuredOfWeekDate) {
+            r.featuredOfWeekDate = todayIso;
+            missingDateIds.push(r.id);
             return true;
           }
-          return false;
+          const status = getWeeklyFeaturedStatus(r.featuredOfWeekDate);
+          if (status.isExpired) {
+            expiredIds.push(r.id);
+            return false;
+          }
+          return true;
         });
+
+        if ((expiredIds.length > 0 || missingDateIds.length > 0) && process.env.NEXT_PHASE !== 'phase-production-build') {
+          getServerAdminPb()
+            .then(async (adminPb) => {
+              for (const id of expiredIds) {
+                await adminPb
+                  .collection('artists')
+                  .update(id, { featuredOfWeek: false, featuredOfWeekDate: '' }, { requestKey: null })
+                  .catch(() => {});
+              }
+              for (const id of missingDateIds) {
+                await adminPb
+                  .collection('artists')
+                  .update(id, { featuredOfWeekDate: todayIso }, { requestKey: null })
+                  .catch(() => {});
+              }
+            })
+            .catch(() => {});
+        }
 
         const results = await Promise.all(
           weeklyRecords.map((r) => this.getArtistBySlug(r.slug))
