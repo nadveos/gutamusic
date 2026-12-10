@@ -8,9 +8,12 @@ import {
   searchSpotifyArtist,
 } from './spotifyService';
 
-const SPOTIFY_CLIENT_ID = process.env.SPOTIFY_CLIENT_ID || 'd1835e3bf2df453a8edbbb349e549218';
-const SPOTIFY_CLIENT_SECRET =
-  process.env.SPOTIFY_CLIENT_SECRET || 'e5d7c1e59ac1496fbcb760962e91b0c2';
+function getSpotifyCredentials(): { clientId: string; clientSecret: string } {
+  return {
+    clientId: process.env.SPOTIFY_CLIENT_ID?.trim() || '',
+    clientSecret: process.env.SPOTIFY_CLIENT_SECRET?.trim() || '',
+  };
+}
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://guta.musica.ar').replace(
   /\/+$/,
   ''
@@ -64,6 +67,10 @@ export function getSpotifyRedirectUri(): string {
 }
 
 export function getSpotifyAuthorizeUrl(): string {
+  const { clientId } = getSpotifyCredentials();
+  if (!clientId) {
+    throw new Error('SPOTIFY_CLIENT_ID no configurado en variables de entorno.');
+  }
   const scopes = [
     'playlist-modify-public',
     'playlist-modify-private',
@@ -72,7 +79,7 @@ export function getSpotifyAuthorizeUrl(): string {
     'user-read-private',
   ];
   const params = new URLSearchParams({
-    client_id: SPOTIFY_CLIENT_ID,
+    client_id: clientId,
     response_type: 'code',
     redirect_uri: getSpotifyRedirectUri(),
     scope: scopes.join(' '),
@@ -142,7 +149,12 @@ export async function getPlaylistOwnerAccessToken(): Promise<string | null> {
   }
 
   try {
-    const creds = Buffer.from(`${SPOTIFY_CLIENT_ID}:${SPOTIFY_CLIENT_SECRET}`).toString('base64');
+    const { clientId, clientSecret } = getSpotifyCredentials();
+    if (!clientId || !clientSecret) {
+      console.error('❌ SPOTIFY_CLIENT_ID o SPOTIFY_CLIENT_SECRET no configurados en variables de entorno.');
+      return null;
+    }
+    const creds = Buffer.from(`${clientId}:${clientSecret}`).toString('base64');
     const res = await fetch('https://accounts.spotify.com/api/token', {
       method: 'POST',
       headers: {

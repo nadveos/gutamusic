@@ -1,13 +1,10 @@
 import { Buffer } from 'buffer';
 
-const SPOTIFY_CLIENT_ID = process.env.SPOTIFY_CLIENT_ID || 'd1835e3bf2df453a8edbbb349e549218';
-const SPOTIFY_CLIENT_SECRET = process.env.SPOTIFY_CLIENT_SECRET || 'e5d7c1e59ac1496fbcb760962e91b0c2';
-
 let cachedToken: { token: string; expiresAt: number } | null = null;
 
 export async function getSpotifyAccessToken(forceRefresh = false): Promise<string | null> {
-  const clientId = process.env.SPOTIFY_CLIENT_ID || SPOTIFY_CLIENT_ID;
-  const clientSecret = process.env.SPOTIFY_CLIENT_SECRET || SPOTIFY_CLIENT_SECRET;
+  const clientId = process.env.SPOTIFY_CLIENT_ID?.trim() || '';
+  const clientSecret = process.env.SPOTIFY_CLIENT_SECRET?.trim() || '';
 
   if (!clientId || !clientSecret) {
     console.warn('⚠️ SPOTIFY_CLIENT_ID o SPOTIFY_CLIENT_SECRET no configurados.');
