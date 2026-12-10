@@ -64,6 +64,8 @@ function normalizeImageUrl(raw?: any, fallback: string = ''): string {
   if (!raw || typeof raw !== 'string') return fallback;
   const trimmed = raw.trim();
   if (!trimmed || trimmed === 'null' || trimmed === 'undefined') return fallback;
+  // Descartar URLs incompletas de PocketBase sin nombre de archivo (ej: .../api/files/<col>/<id>/)
+  if (/\/api\/files\/[^/]+\/[^/]+\/?$/i.test(trimmed)) return fallback;
   if (
     trimmed.startsWith('http://') ||
     trimmed.startsWith('https://') ||
@@ -79,6 +81,17 @@ function normalizeImageUrl(raw?: any, fallback: string = ''): string {
     return `https://${trimmed}`;
   }
   return fallback;
+}
+
+function resolvePbFileUrl(record: any, fieldValue: any): string {
+  if (!fieldValue) return '';
+  const fileName = Array.isArray(fieldValue)
+    ? fieldValue.find((item) => typeof item === 'string' && item.trim().length > 0)
+    : typeof fieldValue === 'string'
+      ? fieldValue.trim()
+      : '';
+  if (!fileName) return '';
+  return pb.files.getUrl(record, fileName);
 }
 
 async function syncServerAuth() {
@@ -118,8 +131,8 @@ export class MusicDataService {
           country: r.country || 'Argentina',
           bio: r.bio || '',
           shortBio: stripMarkdown(r.shortBio || ''),
-          photoUrl: normalizeImageUrl(r.photoUrl || (r.photo ? pb.files.getUrl(r, r.photo) : ''), '/brand/guta-musica-favicon-512.png'),
-          bannerUrl: normalizeImageUrl(r.bannerUrl, ''),
+          photoUrl: normalizeImageUrl(r.photoUrl || resolvePbFileUrl(r, r.photo), '/brand/guta-musica-logo.png'),
+          bannerUrl: normalizeImageUrl(r.bannerUrl || resolvePbFileUrl(r, r.banner), '/brand/guta-musica-logo.png'),
           featured: Boolean(r.featured),
           featuredOfWeek: Boolean(r.featuredOfWeek),
           featuredOfWeekDate: r.featuredOfWeekDate || '',
@@ -338,8 +351,8 @@ export class MusicDataService {
           country: record.country || 'Argentina',
           bio: record.bio || '',
           shortBio: stripMarkdown(record.shortBio || ''),
-          photoUrl: normalizeImageUrl(record.photoUrl || (record.photo ? pb.files.getUrl(record, record.photo) : ''), '/brand/guta-musica-favicon-512.png'),
-          bannerUrl: normalizeImageUrl(record.bannerUrl, ''),
+          photoUrl: normalizeImageUrl(record.photoUrl || resolvePbFileUrl(record, record.photo), '/brand/guta-musica-logo.png'),
+          bannerUrl: normalizeImageUrl(record.bannerUrl || resolvePbFileUrl(record, record.banner), '/brand/guta-musica-logo.png'),
           featured: Boolean(record.featured),
           featuredOfWeek: Boolean(record.featuredOfWeek),
           featuredOfWeekDate: record.featuredOfWeekDate || '',

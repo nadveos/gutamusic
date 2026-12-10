@@ -54,7 +54,11 @@ export const HeroFeatured: React.FC<HeroFeaturedProps> = ({ artist, artists: raw
   if (!currentArtist) return null;
 
   const isMultiple = total > 1;
-  const heroImg = currentArtist.bannerUrl || currentArtist.photoUrl;
+  const customBanner =
+    currentArtist.bannerUrl && !currentArtist.bannerUrl.startsWith('/brand/guta-musica-')
+      ? currentArtist.bannerUrl
+      : '';
+  const heroImg = customBanner || currentArtist.photoUrl;
   const isImageBroken = failedImages[currentArtist.id] || !heroImg;
 
   const currentBadgeText = titleBadge || (currentArtist.featured ? 'Artista Consagrado' : (currentArtist.featuredOfWeek ? 'Artista Destacado de la Semana' : 'Artista Consagrado'));

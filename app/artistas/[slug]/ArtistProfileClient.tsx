@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { LikeButton } from '../../../components/LikeButton';
 import { ShareButton } from '../../../components/ShareButton';
+import { ArtistImage } from '../../../components/ArtistImage';
 
 interface ArtistProfileClientProps {
   artist: Artist;
@@ -64,11 +65,15 @@ export const ArtistProfileClient: React.FC<ArtistProfileClientProps> = ({ artist
       {/* 1. Artist Header Hero */}
       <section className="relative rounded-2xl overflow-hidden natural-card p-6 sm:p-8">
         {/* Background Banner */}
-        <div className="absolute inset-0 z-0">
-          <Image
-            src={artist.bannerUrl || artist.photoUrl || '/brand/guta-musica-logo.png'}
+        <div className="absolute inset-0 z-0 bg-[#0c0d10]">
+          <ArtistImage
+            src={
+              artist.bannerUrl && !artist.bannerUrl.startsWith('/brand/guta-musica-')
+                ? artist.bannerUrl
+                : artist.photoUrl
+            }
             alt={artist.stageName}
-            fill
+            variant="banner"
             sizes="100vw"
             priority
             className="object-cover opacity-20"
@@ -79,11 +84,11 @@ export const ArtistProfileClient: React.FC<ArtistProfileClientProps> = ({ artist
         {/* Profile Card Header */}
         <div className="relative z-10 flex flex-col md:flex-row items-center md:items-end gap-6">
           {/* Avatar / Main Photo */}
-          <div className="relative w-32 h-32 sm:w-40 sm:h-40 rounded-xl overflow-hidden border border-[#3c3f4c] flex-shrink-0 bg-[#151618]">
-            <Image
-              src={artist.photoUrl || '/brand/guta-musica-favicon-512.png'}
+          <div className="relative w-32 h-32 sm:w-40 sm:h-40 rounded-xl overflow-hidden border border-[#3c3f4c] flex-shrink-0 bg-[#0c0d10]">
+            <ArtistImage
+              src={artist.photoUrl}
               alt={artist.stageName}
-              fill
+              variant="avatar"
               sizes="(max-width: 640px) 128px, 160px"
               className="object-cover"
             />

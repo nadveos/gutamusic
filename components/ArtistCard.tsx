@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
+import { ArtistImage } from './ArtistImage';
 import { Artist } from '../lib/types';
 import { MapPin, ArrowRight, Video } from 'lucide-react';
 
@@ -29,11 +29,11 @@ export const ArtistCard: React.FC<ArtistCardProps> = ({ artist }) => {
   return (
     <article className="group relative rounded-xl overflow-hidden natural-card transition-colors flex flex-col justify-between">
       {/* Thumbnail Container */}
-      <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#1a1b1f]">
-        <Image
-          src={artist.photoUrl || '/brand/guta-musica-favicon-512.png'}
+      <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#0c0d10]">
+        <ArtistImage
+          src={artist.photoUrl}
           alt={artist.stageName}
-          fill
+          variant="card"
           sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
           className="object-cover object-center group-hover:scale-102 transition-transform duration-300"
         />

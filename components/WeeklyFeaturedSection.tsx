@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
+import { ArtistImage } from './ArtistImage';
 import { Artist } from '../lib/types';
 import { MapPin, ArrowRight, Sparkles, Play, Music, Flame } from 'lucide-react';
 
@@ -59,7 +59,7 @@ export const WeeklyFeaturedSection: React.FC<WeeklyFeaturedSectionProps> = ({ ar
             ? `${artist.city}, ${artist.province}`
             : (artist.province || artist.city || artist.country || 'Argentina');
 
-          const imageSrc = artist.photoUrl || artist.bannerUrl || '/brand/guta-musica-logo.svg';
+          const imageSrc = artist.photoUrl || artist.bannerUrl;
 
           return (
             <article
@@ -67,11 +67,11 @@ export const WeeklyFeaturedSection: React.FC<WeeklyFeaturedSectionProps> = ({ ar
               className="group relative rounded-2xl overflow-hidden bg-[#16171c] border border-[#272933] hover:border-[#d97d64]/60 transition-all duration-300 hover:shadow-[0_12px_28px_rgba(217,125,100,0.16)] hover:-translate-y-1 flex flex-col justify-between"
             >
               {/* Media Thumbnail con zoom y badge animado */}
-              <div className="relative aspect-[16/10] sm:aspect-[4/3] w-full overflow-hidden bg-[#101114]">
-                <Image
+              <div className="relative aspect-[16/10] sm:aspect-[4/3] w-full overflow-hidden bg-[#0c0d10]">
+                <ArtistImage
                   src={imageSrc}
                   alt={artist.stageName}
-                  fill
+                  variant="card"
                   sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
                   className="object-cover object-center group-hover:scale-106 transition-transform duration-500 ease-out"
                 />
