@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { pb } from '@/lib/pocketbase';
 import { GenreType, DiscographyType, VideoPlatform } from '@/lib/types';
+import { getVideoThumbnailUrl, detectVideoPlatform } from '@/lib/videoUtils';
 import { getWeeklyFeaturedStatus } from '@/lib/services/featuredRotationService';
 
 const GENRE_OPTIONS: GenreType[] = [
@@ -507,17 +508,21 @@ export function ArtistDashboardClient() {
 
   // Agregar video
   const handleAddVideo = () => {
-    if (!newVideo.title || !newVideo.url) {
+    const cleanTitle = newVideo.title.trim();
+    const cleanUrl = newVideo.url.trim();
+    if (!cleanTitle || !cleanUrl) {
       alert('Completá el título y enlace del video.');
       return;
     }
+    const detectedPlatform = newVideo.platform || detectVideoPlatform(cleanUrl);
+    const ytThumb = getVideoThumbnailUrl(cleanUrl, detectedPlatform);
     const videoItem = {
       id: `vid-man-${Date.now()}`,
-      title: newVideo.title,
-      platform: newVideo.platform,
-      url: newVideo.url,
-      embedUrl: newVideo.url,
-      thumbnailUrl: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?q=80&w=800',
+      title: cleanTitle,
+      platform: detectedPlatform,
+      url: cleanUrl,
+      embedUrl: cleanUrl,
+      thumbnailUrl: ytThumb || '/brand/guta-musica-logo.png',
       channelOrAuthor: formData.stageName,
       type: 'live',
       duration: '',
@@ -527,6 +532,10 @@ export function ArtistDashboardClient() {
       ...prev,
       videos: [videoItem, ...prev.videos],
     }));
+    setMessage({
+      type: 'success',
+      text: 'Video agregado a la lista. Hacé clic en "Guardar Cambios" arriba para publicarlo en tu perfil.',
+    });
     setShowVideoModal(false);
     setNewVideo({ title: '', platform: 'youtube', url: '' });
   };

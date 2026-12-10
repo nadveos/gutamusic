@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import PocketBase from 'pocketbase';
 import { getServerAdminPb, POCKETBASE_URL } from '@/lib/pocketbase';
 
@@ -240,6 +241,11 @@ export async function POST(req: NextRequest) {
         { requestKey: null }
       );
 
+      try {
+        revalidatePath('/artistas');
+        if (updatedExisting?.slug) revalidatePath(`/artistas/${updatedExisting.slug}`);
+      } catch {}
+
       return NextResponse.json({
         success: true,
         message: '¡Perfil actualizado y sincronizado con éxito!',
@@ -459,6 +465,11 @@ export async function PUT(req: NextRequest) {
     const updated = await adminPb.collection('artists').update(id, sanitizedUpdate, {
       requestKey: null,
     });
+
+    try {
+      revalidatePath('/artistas');
+      if (updated?.slug) revalidatePath(`/artistas/${updated.slug}`);
+    } catch {}
 
     return NextResponse.json({
       success: true,
