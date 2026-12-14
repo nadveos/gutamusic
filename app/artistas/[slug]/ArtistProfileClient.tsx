@@ -26,11 +26,12 @@ interface ArtistProfileClientProps {
 
 export const ArtistProfileClient: React.FC<ArtistProfileClientProps> = ({ artist }) => {
   const [activeTab, setActiveTab] = useState<'bio' | 'videos' | 'discografia' | 'prensa'>('bio');
-  const [activeVideoEmbed, setActiveVideoEmbed] = useState<string | null>(
-    artist.videos.length > 0
-      ? getVideoEmbedUrl(artist.videos[0].embedUrl || artist.videos[0].url, artist.videos[0].platform)
-      : null
-  );
+  const [activeVideo, setActiveVideo] = useState(artist.videos.length > 0 ? artist.videos[0] : null);
+  const activeVideoEmbed = activeVideo
+    ? getVideoEmbedUrl(activeVideo.embedUrl || activeVideo.url, activeVideo.platform)
+    : '';
+  const isActiveTikTok =
+    activeVideo?.platform === 'tiktok' || activeVideoEmbed.includes('tiktok.com');
 
   const spotifyArtistId = React.useMemo(() => {
     const raw = artist.socials?.spotify?.trim();
@@ -396,20 +397,59 @@ export const ArtistProfileClient: React.FC<ArtistProfileClientProps> = ({ artist
       {/* Tab: VIDEOS */}
       {activeTab === 'videos' && (
         <div className="space-y-5">
-          {activeVideoEmbed && (
+          {activeVideo && (
             <div className="natural-card p-4 sm:p-5 rounded-2xl space-y-2.5">
-              <span className="text-xs font-semibold uppercase tracking-wider text-[#93a887]">
-                Reproductor Principal
-              </span>
-              <div className="relative aspect-video w-full rounded-xl overflow-hidden bg-black border border-[#2d2f38]">
-                <iframe
-                  src={activeVideoEmbed}
-                  title="Video Player"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                  className="w-full h-full border-0"
-                />
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold uppercase tracking-wider text-[#93a887] truncate">
+                  Reproductor Principal {activeVideo.title ? `• ${activeVideo.title}` : ''}
+                </span>
+                {activeVideo.url && (
+                  <a
+                    href={activeVideo.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#e6cca0] hover:text-[#f3f1ec] shrink-0"
+                  >
+                    <span>Abrir en {isActiveTikTok ? 'TikTok' : 'YouTube'}</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                )}
               </div>
+              {activeVideoEmbed ? (
+                <div
+                  className={
+                    isActiveTikTok
+                      ? 'relative mx-auto w-full max-w-[360px] h-[580px] rounded-xl overflow-hidden bg-black border border-[#2d2f38]'
+                      : 'relative aspect-video w-full rounded-xl overflow-hidden bg-black border border-[#2d2f38]'
+                  }
+                >
+                  <iframe
+                    key={activeVideoEmbed}
+                    src={activeVideoEmbed}
+                    title={activeVideo.title || 'Video Player'}
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                    allowFullScreen
+                    className="w-full h-full border-0"
+                  />
+                </div>
+              ) : (
+                <div className="rounded-xl bg-[#151618] border border-[#2d2f38] p-6 text-center space-y-3">
+                  <p className="text-xs text-[#aba79e]">
+                    Este enlace no admite reproducción embebida directa, pero podés verlo en la plataforma original.
+                  </p>
+                  {activeVideo.url && (
+                    <a
+                      href={activeVideo.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#d97d64] text-[#151618] text-xs font-bold"
+                    >
+                      <span>Ver video en {isActiveTikTok ? 'TikTok' : 'YouTube'}</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  )}
+                </div>
+              )}
             </div>
           )}
 
@@ -420,11 +460,10 @@ export const ArtistProfileClient: React.FC<ArtistProfileClientProps> = ({ artist
               {artist.videos.map((vid) => (
                 <div
                   key={vid.id}
-                  className="natural-card rounded-xl overflow-hidden p-3.5 space-y-2.5 cursor-pointer hover:border-[#464956] transition-colors"
-                  onClick={() => {
-                    const embed = getVideoEmbedUrl(vid.embedUrl || vid.url, vid.platform);
-                    if (embed) setActiveVideoEmbed(embed);
-                  }}
+                  className={`natural-card rounded-xl overflow-hidden p-3.5 space-y-2.5 cursor-pointer hover:border-[#464956] transition-colors ${
+                    activeVideo?.id === vid.id ? 'border-[#d97d64]/60' : ''
+                  }`}
+                  onClick={() => setActiveVideo(vid)}
                 >
                   <div className="relative aspect-video rounded-lg overflow-hidden bg-black">
                     <Image src={vid.thumbnailUrl || '/brand/guta-musica-logo.png'} alt={vid.title} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-cover" />

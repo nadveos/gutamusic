@@ -1460,10 +1460,12 @@ export function ArtistDashboardClient() {
       {/* TAB 5: VIDEOS */}
       {activeTab === 'videos' && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-3">
             <div>
               <h3 className="text-sm font-bold text-[#f3f1ec]">Videos & Sesiones en Vivo</h3>
-              <p className="text-xs text-[#aba79e]">Enlaces de YouTube o TikTok para tu reproductor.</p>
+              <p className="text-xs text-[#aba79e]">
+                Cargá enlaces directos a videos individuales de YouTube o TikTok (evitá playlists o enlaces acortados).
+              </p>
             </div>
             <button
               type="button"
@@ -1696,11 +1698,32 @@ export function ArtistDashboardClient() {
                 <label className="text-[11px] text-[#aba79e] block mb-1">Enlace del Video *</label>
                 <input
                   type="url"
-                  placeholder="https://www.youtube.com/watch?v=..."
+                  placeholder={
+                    newVideo.platform === 'tiktok'
+                      ? 'https://www.tiktok.com/@tuusuario/video/7123456789012345678'
+                      : 'https://www.youtube.com/watch?v=...'
+                  }
                   value={newVideo.url}
                   onChange={(e) => setNewVideo({ ...newVideo, url: e.target.value })}
                   className="w-full px-3 py-2 rounded-xl bg-[#18191e] border border-[#2e3039] text-[#f3f1ec]"
                 />
+                <p className="mt-1.5 text-[11px] text-[#8c887f] leading-relaxed">
+                  {newVideo.platform === 'tiktok' ? (
+                    <>
+                      Pegá el <strong className="text-[#aba79e]">enlace completo del video</strong> desde el navegador (<code className="text-[#e6cca0]">tiktok.com/@usuario/video/...</code>). Evitá enlaces acortados (<code className="text-[#aba79e]">vm.tiktok.com</code> o <code className="text-[#aba79e]">tiktok.com/t/...</code>) porque pueden fallar en el reproductor.
+                    </>
+                  ) : (
+                    <>
+                      Pegá el <strong className="text-[#aba79e]">enlace directo de un video individual</strong> (<code className="text-[#e6cca0]">youtube.com/watch?v=...</code>, <code className="text-[#e6cca0]">youtu.be/...</code> o <code className="text-[#e6cca0]">youtube.com/shorts/...</code>). Evitá enlaces de playlists o canales completos.
+                    </>
+                  )}
+                </p>
+                {(/youtube\.com\/playlist\?/i.test(newVideo.url) ||
+                  /(?:vm|vt)\.tiktok\.com\/|tiktok\.com\/t\//i.test(newVideo.url)) && (
+                  <p className="mt-1.5 text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg px-2.5 py-1.5 leading-snug">
+                    ⚠️ Detectamos un enlace de playlist o acortado. Te recomendamos pegar la URL directa del video individual para asegurar que se reproduzca correctamente.
+                  </p>
+                )}
               </div>
             </div>
 

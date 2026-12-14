@@ -2,6 +2,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import PocketBase from 'pocketbase';
 import { getServerAdminPb, POCKETBASE_URL } from '@/lib/pocketbase';
+import {
+  detectVideoPlatform,
+  getVideoEmbedUrl,
+  getVideoThumbnailUrl,
+  isTikTokShortUrl,
+  parseTikTokVideoId,
+} from '@/lib/videoUtils';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,6 +49,56 @@ function normalizeGenres(raw: any): string[] {
     .map((g) => (typeof g === 'string' ? g.trim() : ''))
     .filter(Boolean);
   return cleaned.length > 0 ? cleaned : ['Pop'];
+}
+
+/**
+ * Resuelve enlaces acortados de TikTok (tiktok.com/t/..., vm.tiktok.com/...) y
+ * normaliza embedUrl / thumbnailUrl para YouTube (incl. playlists) y TikTok.
+ */
+async function normalizeArtistVideos(rawVideos: any): Promise<any[]> {
+  if (!Array.isArray(rawVideos)) return [];
+  const results = await Promise.all(
+    rawVideos.map(async (vid: any) => {
+      if (!vid || typeof vid !== 'object') return null;
+      let rawUrl = typeof vid.url === 'string' ? vid.url.trim() : '';
+      let embedUrl = typeof vid.embedUrl === 'string' ? vid.embedUrl.trim() : rawUrl;
+      const platform = vid.platform || detectVideoPlatform(rawUrl || embedUrl);
+
+      if (platform === 'tiktok' && (isTikTokShortUrl(rawUrl) || isTikTokShortUrl(embedUrl))) {
+        const target = isTikTokShortUrl(rawUrl) ? rawUrl : embedUrl;
+        try {
+          const res = await fetch(target, {
+            redirect: 'follow',
+            headers: {
+              'User-Agent':
+                'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36',
+            },
+            signal: AbortSignal.timeout(6000),
+          });
+          if (res.url && parseTikTokVideoId(res.url)) {
+            rawUrl = res.url.split('?')[0];
+          }
+        } catch {}
+      }
+
+      const computedEmbed = getVideoEmbedUrl(rawUrl || embedUrl, platform);
+      const computedThumb =
+        (typeof vid.thumbnailUrl === 'string' &&
+          vid.thumbnailUrl.trim() &&
+          !vid.thumbnailUrl.includes('images.unsplash.com'))
+          ? vid.thumbnailUrl.trim()
+          : getVideoThumbnailUrl(rawUrl, platform) || '/brand/guta-musica-logo.png';
+
+      return {
+        ...vid,
+        platform,
+        url: rawUrl || embedUrl,
+        embedUrl: computedEmbed || rawUrl || embedUrl,
+        thumbnailUrl: computedThumb,
+      };
+    })
+  );
+  return results.filter(Boolean);
 }
 
 function formatPbError(err: any, fallbackMessage: string): string {
@@ -229,7 +286,7 @@ export async function POST(req: NextRequest) {
           photoUrl: cleanPhotoUrl,
           bannerUrl: cleanBannerUrl,
           socials: mergedSocials,
-          videos: Array.isArray(videos) ? videos : [],
+          videos: await normalizeArtistVideos(videos),
           discography: Array.isArray(discography) ? discography : [],
           agenda: Array.isArray(agenda) ? agenda : [],
           press: Array.isArray(press) ? press : [],
@@ -272,7 +329,7 @@ export async function POST(req: NextRequest) {
       bannerUrl: cleanBannerUrl,
       featured: false,
       socials: mergedSocials,
-      videos: Array.isArray(videos) ? videos : [],
+      videos: await normalizeArtistVideos(videos),
       discography: Array.isArray(discography) ? discography : [],
       agenda: Array.isArray(agenda) ? agenda : [],
       press: Array.isArray(press) ? press : [],
@@ -445,6 +502,9 @@ export async function PUT(req: NextRequest) {
       sanitizedUpdate.gallery = sanitizedUpdate.gallery
         .map((g: any) => sanitizeUrlField(g, ''))
         .filter(Boolean);
+    }
+    if ('videos' in sanitizedUpdate) {
+      sanitizedUpdate.videos = await normalizeArtistVideos(sanitizedUpdate.videos);
     }
 
     const mergedSocials = {
