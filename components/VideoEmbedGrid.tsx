@@ -143,9 +143,9 @@ export const VideoEmbedGrid: React.FC<VideoEmbedGridProps> = ({
 
             {/* Embed Container */}
             <div className="relative aspect-video w-full rounded-xl overflow-hidden bg-black border border-[#2d2f38]">
-              {activeVideo.embedUrl ? (
+              {activeVideo.embedUrl && activeVideo.platform !== 'tiktok' && !activeVideo.url?.includes('tiktok.com') ? (
                 <iframe
-                  src={`${activeVideo.embedUrl}?autoplay=1`}
+                  src={activeVideo.embedUrl.includes('?') ? activeVideo.embedUrl : `${activeVideo.embedUrl}?autoplay=1`}
                   title={activeVideo.title}
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                   allowFullScreen
@@ -155,7 +155,7 @@ export const VideoEmbedGrid: React.FC<VideoEmbedGridProps> = ({
                 <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center space-y-3">
                   <Play className="w-10 h-10 text-[#d97d64]" />
                   <p className="text-xs text-[#aba79e]">
-                    Reproducción de contenido desde {activeVideo.platform.toUpperCase()}
+                    Por restricciones de {activeVideo.platform.toUpperCase()}, este video se reproduce directamente en su plataforma oficial.
                   </p>
                   <a
                     href={activeVideo.url}
@@ -163,7 +163,7 @@ export const VideoEmbedGrid: React.FC<VideoEmbedGridProps> = ({
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#d97d64] text-[#151618] font-bold text-xs"
                   >
-                    <span>Abrir en {activeVideo.platform}</span>
+                    <span>Ver en {activeVideo.platform === 'tiktok' ? 'TikTok' : activeVideo.platform}</span>
                     <ExternalLink className="w-3.5 h-3.5" />
                   </a>
                 </div>

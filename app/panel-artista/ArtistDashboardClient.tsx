@@ -1710,7 +1710,7 @@ export function ArtistDashboardClient() {
                 <p className="mt-1.5 text-[11px] text-[#8c887f] leading-relaxed">
                   {newVideo.platform === 'tiktok' ? (
                     <>
-                      Pegá el <strong className="text-[#aba79e]">enlace completo del video</strong> desde el navegador (<code className="text-[#e6cca0]">tiktok.com/@usuario/video/...</code>). Evitá enlaces acortados (<code className="text-[#aba79e]">vm.tiktok.com</code> o <code className="text-[#aba79e]">tiktok.com/t/...</code>) porque pueden fallar en el reproductor.
+                      Los videos de TikTok se muestran en tu perfil como <strong className="text-[#aba79e]">acceso directo a TikTok</strong> (para reproducción embebida dentro del sitio, te recomendamos cargar videos o Shorts de YouTube). Pegá el enlace completo (<code className="text-[#e6cca0]">tiktok.com/@usuario/video/...</code>).
                     </>
                   ) : (
                     <>
