@@ -145,3 +145,66 @@ mark {
   margin-bottom: 0;
 }
 
+/* ================================================================
+   Holiday Community Collage — Infinite Smooth Marquee & Twinkle
+   ================================================================ */
+@keyframes guta-marquee-left {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes guta-marquee-right {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes guta-twinkle {
+  0%, 100% {
+    opacity: 0.25;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.15);
+  }
+}
+
+.animate-guta-marquee-left {
+  animation: guta-marquee-left 48s linear infinite;
+  will-change: transform;
+}
+
+.animate-guta-marquee-right {
+  animation: guta-marquee-right 54s linear infinite;
+  will-change: transform;
+}
+
+.animate-guta-twinkle {
+  animation: guta-twinkle 3.4s ease-in-out infinite;
+}
+
+.guta-collage-paused {
+  animation-play-state: paused !important;
+}
+
+.guta-marquee-container:hover .animate-guta-marquee-left,
+.guta-marquee-container:hover .animate-guta-marquee-right {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-guta-marquee-left,
+  .animate-guta-marquee-right,
+  .animate-guta-twinkle {
+    animation: none !important;
+  }
+}
+

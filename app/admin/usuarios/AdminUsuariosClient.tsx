@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { AdminHeader } from '../../../components/admin/AdminHeader';
 import { AdminCommunityBroadcastCard } from '../../../components/admin/AdminCommunityBroadcastCard';
+import { AdminHolidayGreetingCard } from '../../../components/admin/AdminHolidayGreetingCard';
 
 interface LinkedArtist {
   id: string;
@@ -540,6 +541,9 @@ export function AdminUsuariosClient() {
           setShowCreateModal(true);
         }}
       />
+
+      {/* Campaña Festiva Programada (24/12 08:00 GMT-3) */}
+      <AdminHolidayGreetingCard />
 
       {/* Botón 1-Clic: Envío Masivo de Comunicado Oficial a todos los registrados */}
       <AdminCommunityBroadcastCard totalEstimatedRecipients={stats.total} />

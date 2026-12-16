@@ -8,6 +8,7 @@ import { getDaysRemaining } from '../../lib/constants/sponsorPricing';
 import { getProfessionalsFromDb } from '../../lib/services/professionalsService';
 import { AdminHeader } from '../../components/admin/AdminHeader';
 import { AdminCommunityBroadcastCard } from '../../components/admin/AdminCommunityBroadcastCard';
+import { AdminHolidayGreetingCard } from '../../components/admin/AdminHolidayGreetingCard';
 import {
   AdminPendingAlerts,
   CollapsibleDashboardArtists,
@@ -149,6 +150,9 @@ export default async function AdminDashboardPage() {
         initialPendingArtists={pendingArtistApps}
         initialProfessionals={professionals}
       />
+
+      {/* 1a. Campaña Festiva Programada (Nochebuena, Navidad y Año Nuevo — 24/12 08:00 GMT-3) */}
+      <AdminHolidayGreetingCard />
 
       {/* 1b. Comunicado Masivo 1-Clic a Todos los Registrados en Todas las Categorías */}
       <AdminCommunityBroadcastCard totalEstimatedRecipients={userCount} />

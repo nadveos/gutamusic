@@ -674,3 +674,268 @@ export async function sendCommunityTransparencyBroadcast(
     error: sentCount === 0 ? 'No se pudo entregar ningún correo a través de Resend.' : undefined,
   };
 }
+
+/**
+ * Construye el HTML del Saludo Festivo de Nochebuena, Navidad y Año Nuevo de GUTA MÚSICA
+ * agradeciendo a artistas, profesionales y personas entrevistadas de la plataforma.
+ */
+export function buildHolidayGreetingEmailHtml(
+  recipientName = 'Comunidad',
+  newYear = 2027
+): string {
+  const cleanName = recipientName?.trim() || 'Artista / Profesional';
+  const playlistUrl = 'https://open.spotify.com/playlist/5eprX7q6HoedI2nnnHEE2H';
+
+  return wrapEmailTemplate(`
+    <div style="text-align: center; margin-bottom: 20px;">
+      <span style="display: inline-block; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.4px; color: #e6cca0; background-color: rgba(230, 204, 160, 0.14); border: 1px solid rgba(230, 204, 160, 0.38); padding: 5px 14px; border-radius: 9999px;">
+        ✨ Nochebuena • Navidad • Año Nuevo ${newYear} ✨
+      </span>
+    </div>
+
+    <h1 style="margin: 0 0 14px 0; font-size: 24px; font-weight: 900; line-height: 1.25; color: #f3f1ec; text-align: center;">
+      ¡Felices Fiestas, <span style="color: #e6cca0;">${cleanName}</span>! 🎄🎶
+    </h1>
+
+    <p style="margin: 0 0 18px 0; font-size: 14.5px; line-height: 1.7; color: #d6d3cb; text-align: center;">
+      En esta <strong style="color: #e6cca0;">Nochebuena</strong>, <strong style="color: #f3f1ec;">Navidad</strong> y a las puertas del <strong style="color: #d97d64;">Año Nuevo ${newYear}</strong>, queremos detenernos un momento para decirte algo muy simple y profundo: <strong style="color: #f3f1ec;">¡GRACIAS!</strong>
+    </p>
+
+    <!-- Carta de Agradecimiento -->
+    <div style="background: linear-gradient(145deg, #241e1d 0%, #1d1f27 60%, #19211d 100%); border: 1px solid rgba(230, 204, 160, 0.3); border-radius: 14px; padding: 22px 22px; margin: 20px 0;">
+      <p style="margin: 0 0 14px 0; font-size: 14px; line-height: 1.7; color: #f3f1ec;">
+        Este año <strong style="color: #e6cca0;">GUTA MÚSICA</strong> creció, sonó más fuerte y cruzó fronteras gracias a cada <strong style="color: #d97d64;">artista y banda independiente</strong>, cada <strong style="color: #93a887;">profesional de la música</strong> y cada <strong style="color: #e6cca0;">persona entrevistada</strong> que nos abrió las puertas de su historia, su estudio y sus canciones.
+      </p>
+      <p style="margin: 0 0 14px 0; font-size: 13.5px; line-height: 1.7; color: #aba79e;">
+        Sabemos todo el esfuerzo, el tiempo, los ensayos y el corazón que hay detrás de cada acorde, cada producción y cada charla. Que confíes en nuestra plataforma para difundir tu arte y tu trabajo es el mejor regalo que podríamos recibir.
+      </p>
+      <p style="margin: 0; font-size: 14px; line-height: 1.7; color: #f3f1ec;">
+        Te deseamos una <strong style="color: #e6cca0;">Nochebuena</strong> llena de abrazos y música compartida, una <strong style="color: #93a887;">Navidad</strong> en paz junto a los tuyos y un <strong style="color: #d97d64;">${newYear}</strong> repleto de escenarios, nuevos lanzamientos, proyectos y sueños cumplidos.
+      </p>
+    </div>
+
+    <!-- Destacado Especial en Home -->
+    <div style="background-color: #202229; border: 1px solid #323542; border-left: 4px solid #e6cca0; border-radius: 12px; padding: 16px 18px; margin: 20px 0;">
+      <p style="margin: 0 0 6px 0; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; color: #e6cca0;">
+        🌟 Homenaje en Portada
+      </p>
+      <p style="margin: 0; font-size: 13px; line-height: 1.6; color: #d6d3cb;">
+        Preparamos un destacado especial en la portada de <strong style="color: #f3f1ec;">GUTA MÚSICA</strong> celebrando a los artistas, profesionales y entrevistados que fueron parte de este gran año. ¡Pasá a verlo y compartilo!
+      </p>
+    </div>
+
+    <!-- Botones de Acción -->
+    <div style="text-align: center; margin: 24px 0;">
+      <a href="${SITE_URL}" target="_blank" rel="noopener noreferrer" style="display: inline-block; background-color: #d97d64; color: #121316; font-weight: 900; font-size: 13.5px; padding: 12px 26px; border-radius: 10px; text-decoration: none; margin: 4px;">
+        ✨ Visitar GUTA MÚSICA →
+      </a>
+      <a href="${playlistUrl}" target="_blank" rel="noopener noreferrer" style="display: inline-block; background-color: #1DB954; color: #0c130e; font-weight: 800; font-size: 13px; padding: 12px 22px; border-radius: 10px; text-decoration: none; margin: 4px;">
+        🎧 Playlist Oficial en Spotify
+      </a>
+    </div>
+
+    <p style="margin: 22px 0 0 0; font-size: 13.5px; line-height: 1.65; color: #aba79e; text-align: center;">
+      ¡Brindamos por todo lo que construimos juntos y por toda la música que vendrá en ${newYear}! 🥂🎵<br/><br/>
+      Con todo nuestro cariño y agradecimiento,<br/>
+      <strong style="color: #f3f1ec;">Guta Flores &amp; Equipo de GUTA MÚSICA</strong><br/>
+      <a href="${SITE_URL}" style="color: #e6cca0; text-decoration: none; font-size: 12px;">guta.musica.ar</a>
+    </p>
+  `);
+}
+
+/**
+ * Envía (o programa vía Resend scheduledAt) el saludo de Nochebuena, Navidad y Año Nuevo
+ * a artistas, profesionales y entrevistados de la plataforma.
+ */
+export async function sendHolidayGreetingEmails(
+  recipients: Array<{ email: string; name?: string }>,
+  options?: {
+    scheduledAt?: string; // ISO 8601 (ej: "2026-12-24T11:00:00.000Z" para 08:00 GMT-3)
+    newYear?: number;
+  }
+): Promise<{
+  success: boolean;
+  sentCount: number;
+  failedCount: number;
+  scheduledCount: number;
+  scheduledIds: string[];
+  schedulingUnsupported?: boolean;
+  error?: string;
+}> {
+  if (!resend) {
+    console.warn('⚠️ RESEND_API_KEY no configurada. Envío festivo cancelado.');
+    return {
+      success: false,
+      sentCount: 0,
+      failedCount: recipients.length,
+      scheduledCount: 0,
+      scheduledIds: [],
+      error: 'RESEND_API_KEY no está configurada en el servidor.',
+    };
+  }
+
+  // Deduplicar por email válido
+  const uniqueMap = new Map<string, string>();
+  for (const r of recipients) {
+    const cleanEmail = (r.email || '').trim().toLowerCase();
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) continue;
+    if (!uniqueMap.has(cleanEmail)) {
+      uniqueMap.set(cleanEmail, (r.name || '').trim() || cleanEmail.split('@')[0]);
+    }
+  }
+
+  const deduped = Array.from(uniqueMap.entries()).map(([email, name]) => ({
+    email,
+    name,
+  }));
+
+  if (deduped.length === 0) {
+    return {
+      success: false,
+      sentCount: 0,
+      failedCount: 0,
+      scheduledCount: 0,
+      scheduledIds: [],
+      error: 'No se encontraron correos electrónicos válidos para enviar.',
+    };
+  }
+
+  const newYear = options?.newYear || 2027;
+  const subject = `✨ ¡Felices Fiestas! Gracias por ser parte de GUTA MÚSICA — Navidad y Año Nuevo ${newYear} 🎄`;
+
+  // Normalizar scheduledAt a UTC ISO si se especificó en el futuro
+  let normalizedScheduledAt: string | undefined;
+  if (options?.scheduledAt) {
+    const ts = Date.parse(options.scheduledAt);
+    if (!isNaN(ts) && ts > Date.now() + 60_000) {
+      normalizedScheduledAt = new Date(ts).toISOString();
+    }
+  }
+
+  let sentCount = 0;
+  let failedCount = 0;
+  let scheduledCount = 0;
+  const scheduledIds: string[] = [];
+
+  // Si hay scheduledAt, Resend requiere envío individual (batch.send no admite scheduledAt)
+  if (normalizedScheduledAt) {
+    for (let idx = 0; idx < deduped.length; idx++) {
+      const recipient = deduped[idx];
+      try {
+        const { data, error } = await resend.emails.send({
+          from: CONTACTO_EMAIL,
+          to: [recipient.email],
+          replyTo: 'contacto@guta.musica.ar',
+          subject,
+          html: buildHolidayGreetingEmailHtml(recipient.name, newYear),
+          scheduledAt: normalizedScheduledAt,
+        });
+
+        if (error) {
+          const errMsg = error.message || 'Error al programar correo';
+          // Si falla el primer correo por restricción de scheduledAt (ej. ventana/plan), abortar para fallback a Cron
+          if (
+            idx === 0 &&
+            /schedule|scheduled_at|scheduledAt|72 hours|30 days|plan/i.test(errMsg)
+          ) {
+            return {
+              success: false,
+              sentCount: 0,
+              failedCount: deduped.length,
+              scheduledCount: 0,
+              scheduledIds: [],
+              schedulingUnsupported: true,
+              error: errMsg,
+            };
+          }
+          failedCount++;
+        } else {
+          scheduledCount++;
+          if (data?.id) scheduledIds.push(data.id);
+        }
+      } catch (err: any) {
+        failedCount++;
+        if (idx === 0) {
+          console.warn('⚠️ Error programando correo festivo en Resend:', err?.message);
+        }
+      }
+
+      // Respetar límite de tasa de Resend (2 req/seg)
+      if (idx < deduped.length - 1) {
+        await new Promise((resolve) => setTimeout(resolve, 550));
+      }
+    }
+
+    return {
+      success: scheduledCount > 0,
+      sentCount: 0,
+      failedCount,
+      scheduledCount,
+      scheduledIds,
+      error:
+        scheduledCount === 0
+          ? 'No se pudo programar ningún correo en Resend.'
+          : undefined,
+    };
+  }
+
+  // Envío inmediato en lotes (usado para pruebas, envío manual o disparo automático del Cron el 24/12 08:00 GMT-3)
+  const BATCH_SIZE = 90;
+  for (let i = 0; i < deduped.length; i += BATCH_SIZE) {
+    const chunk = deduped.slice(i, i + BATCH_SIZE);
+    const messages = chunk.map((recipient) => ({
+      from: CONTACTO_EMAIL,
+      to: [recipient.email],
+      replyTo: 'contacto@guta.musica.ar',
+      subject,
+      html: buildHolidayGreetingEmailHtml(recipient.name, newYear),
+    }));
+
+    try {
+      const { error } = await resend.batch.send(messages);
+      if (error) {
+        console.warn('⚠️ Falló resend.batch.send festivo, reintentando individual:', error);
+        for (const msg of messages) {
+          try {
+            const single = await resend.emails.send(msg);
+            if (single.error) {
+              failedCount++;
+            } else {
+              sentCount++;
+            }
+          } catch {
+            failedCount++;
+          }
+        }
+      } else {
+        sentCount += chunk.length;
+      }
+    } catch (batchErr) {
+      console.warn('⚠️ Excepción en batch.send festivo, reintentando individual:', batchErr);
+      for (const msg of messages) {
+        try {
+          const single = await resend.emails.send(msg);
+          if (single.error) {
+            failedCount++;
+          } else {
+            sentCount++;
+          }
+        } catch {
+          failedCount++;
+        }
+      }
+    }
+  }
+
+  return {
+    success: sentCount > 0,
+    sentCount,
+    failedCount,
+    scheduledCount: 0,
+    scheduledIds: [],
+    error:
+      sentCount === 0
+        ? 'No se pudo entregar ningún correo festivo a través de Resend.'
+        : undefined,
+  };
+}

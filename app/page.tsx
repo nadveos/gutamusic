@@ -11,6 +11,10 @@ export const metadata: Metadata = {
   },
 };
 import { HeroFeatured } from '../components/HeroFeatured';
+import {
+  HolidayCommunityCollage,
+  CollageMember,
+} from '../components/HolidayCommunityCollage';
 import { WeeklyFeaturedSection } from '../components/WeeklyFeaturedSection';
 import { VideoEmbedGrid } from '../components/VideoEmbedGrid';
 import { FeaturedInterviewCard } from '../components/FeaturedInterviewCard';
@@ -18,6 +22,15 @@ import { SponsorBillboardHero } from '../components/SponsorBillboardHero';
 import { HomeLiveSidebar } from '../components/HomeLiveSidebar';
 import { getSpotifyPlaylist } from '../lib/services/spotifyService';
 import { getProfessionalsFromDb } from '../lib/services/professionalsService';
+import { getProfessionalCategoryInfo } from '../lib/constants/professionalCategories';
+
+function isRealCommunityPhoto(url?: string): boolean {
+  if (!url || typeof url !== 'string') return false;
+  const clean = url.trim();
+  if (!clean) return false;
+  if (clean.startsWith('/brand/guta-musica-')) return false;
+  return true;
+}
 
 export default async function HomePage() {
   // Asegurar en segundo plano (solo en runtime, nunca en next build) que las efemérides de hoy estén en PocketBase
@@ -32,7 +45,7 @@ export default async function HomePage() {
     weeklyFeaturedRaw,
     latestArtistsRaw,
     videos,
-    featuredInterview,
+    allInterviews,
     spotifyPlaylist,
     homeSponsors,
     homeProfessionals,
@@ -41,21 +54,99 @@ export default async function HomePage() {
     MusicDataService.getWeeklyFeaturedArtists(),
     MusicDataService.getArtists(),
     MusicDataService.getVideos(4),
-    MusicDataService.getFeaturedInterview(),
+    MusicDataService.getInterviews(),
     getSpotifyPlaylist(playlistId),
     MusicDataService.getAlliances('home_mid', true),
     getProfessionalsFromDb({ onlyActive: true }).catch(() => []),
   ]);
+
+  const featuredInterview =
+    allInterviews.find((i) => i.featured) || allInterviews[0] || null;
 
   // Aislar proyectos 100% IA de la Home (los AI-Assisted sí se mantienen en Home)
   const consagradosArtists = consagradosRaw.filter((a) => a.aiLevel !== 'full_ai');
   const weeklyFeaturedArtists = weeklyFeaturedRaw.filter((a) => a.aiLevel !== 'full_ai');
   const latestArtists = latestArtistsRaw.filter((a) => a.aiLevel !== 'full_ai');
 
+  // Construir collage animado de Fiestas intercalando Artistas, Profesionales y Entrevistados
+  const artistCollageItems: CollageMember[] = latestArtists
+    .filter((a) => isRealCommunityPhoto(a.photoUrl))
+    .map((a) => ({
+      id: `artist-${a.id}`,
+      name: a.stageName,
+      role: 'artista' as const,
+      subtitle: a.genres?.[0] || a.city || a.province || 'Argentina',
+      photoUrl: a.photoUrl,
+      href: `/artistas/${a.slug}`,
+    }));
+
+  const professionalCollageItems: CollageMember[] = homeProfessionals
+    .filter((p) => isRealCommunityPhoto(p.photoUrl))
+    .map((p) => ({
+      id: `prof-${p.id}`,
+      name: p.name,
+      role: 'profesional' as const,
+      subtitle: getProfessionalCategoryInfo(p.roleCategory).label,
+      photoUrl: p.photoUrl,
+      href: `/profesionales/${p.slug}`,
+    }));
+
+  const interviewCollageItems: CollageMember[] = allInterviews
+    .filter(
+      (iv) =>
+        isRealCommunityPhoto(iv.artistPhoto) ||
+        isRealCommunityPhoto(iv.thumbnailUrl)
+    )
+    .map((iv) => ({
+      id: `interview-${iv.id}`,
+      name: iv.artistName || iv.title,
+      role: 'entrevistado' as const,
+      subtitle: iv.category || 'Entrevista GUTA',
+      photoUrl: isRealCommunityPhoto(iv.artistPhoto)
+        ? iv.artistPhoto
+        : iv.thumbnailUrl,
+      href: `/entrevistas/${iv.slug}`,
+    }));
+
+  // Intercalar round-robin para variedad visual en el collage y evitar fotos repetidas exactas
+  const interleavedCollage: CollageMember[] = [];
+  const seenPhotoUrls = new Set<string>();
+  const maxGroupLen = Math.max(
+    artistCollageItems.length,
+    professionalCollageItems.length,
+    interviewCollageItems.length
+  );
+  for (let i = 0; i < maxGroupLen; i++) {
+    const candidates = [
+      artistCollageItems[i],
+      interviewCollageItems[i],
+      professionalCollageItems[i],
+    ];
+    for (const item of candidates) {
+      if (!item) continue;
+      const key = `${item.role}:${item.photoUrl.trim().toLowerCase()}`;
+      if (seenPhotoUrls.has(key)) continue;
+      seenPhotoUrls.add(key);
+      interleavedCollage.push(item);
+    }
+  }
+
   const billboardSponsors = homeSponsors.filter((s) => s.sector === 'all_sections');
 
   return (
     <div className="space-y-10">
+      {/* 0. Destacado Festivo en Portada: Collage Animado de Artistas, Profesionales y Entrevistados */}
+      {interleavedCollage.length > 0 && (
+        <HolidayCommunityCollage
+          members={interleavedCollage}
+          counts={{
+            artists: artistCollageItems.length,
+            professionals: professionalCollageItems.length,
+            interviews: interviewCollageItems.length,
+          }}
+        />
+      )}
+
       {/* 1. Hero Principal - Artistas Consagrados Fijos */}
       {consagradosArtists.length > 0 && (
         <HeroFeatured artists={consagradosArtists} titleBadge="Artista Consagrado" />
