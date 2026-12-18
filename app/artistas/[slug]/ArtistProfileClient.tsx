@@ -40,33 +40,75 @@ export const ArtistProfileClient: React.FC<ArtistProfileClientProps> = ({ artist
     ? getVideoEmbedUrl(activeVideo.embedUrl || activeVideo.url, activeVideo.platform)
     : '';
 
-  const spotifyArtistId = React.useMemo(() => {
-    const raw = artist.socials?.spotify?.trim();
-    if (!raw) return null;
+  const spotifyEmbed = React.useMemo(() => {
+    const parseSpotifyTarget = (raw?: string | null) => {
+      const value = (raw || '').trim();
+      if (!value) return null;
 
-    // Descartar URLs genéricas sin identificador de artista
-    if (
-      raw === 'https://spotify.com' ||
-      raw === 'https://spotify.com/' ||
-      raw === 'https://open.spotify.com' ||
-      raw === 'https://open.spotify.com/'
-    ) {
+      // Descartar URLs genéricas sin identificador
+      if (
+        value === 'https://spotify.com' ||
+        value === 'https://spotify.com/' ||
+        value === 'https://open.spotify.com' ||
+        value === 'https://open.spotify.com/'
+      ) {
+        return null;
+      }
+
+      const artistMatch = value.match(/(?:artist\/|spotify:artist:)([a-zA-Z0-9]{22})/);
+      if (artistMatch) {
+        return {
+          type: 'artist' as const,
+          id: artistMatch[1],
+          embedUrl: `https://open.spotify.com/embed/artist/${artistMatch[1]}?utm_source=generator&theme=0`,
+          externalUrl: `https://open.spotify.com/artist/${artistMatch[1]}`,
+        };
+      }
+
+      const albumMatch = value.match(/(?:album\/|spotify:album:)([a-zA-Z0-9]{22})/);
+      if (albumMatch) {
+        return {
+          type: 'album' as const,
+          id: albumMatch[1],
+          embedUrl: `https://open.spotify.com/embed/album/${albumMatch[1]}?utm_source=generator&theme=0`,
+          externalUrl: `https://open.spotify.com/album/${albumMatch[1]}`,
+        };
+      }
+
+      const trackMatch = value.match(/(?:track\/|spotify:track:)([a-zA-Z0-9]{22})/);
+      if (trackMatch) {
+        return {
+          type: 'track' as const,
+          id: trackMatch[1],
+          embedUrl: `https://open.spotify.com/embed/track/${trackMatch[1]}?utm_source=generator&theme=0`,
+          externalUrl: `https://open.spotify.com/track/${trackMatch[1]}`,
+        };
+      }
+
+      if (/^[a-zA-Z0-9]{22}$/.test(value)) {
+        return {
+          type: 'artist' as const,
+          id: value,
+          embedUrl: `https://open.spotify.com/embed/artist/${value}?utm_source=generator&theme=0`,
+          externalUrl: `https://open.spotify.com/artist/${value}`,
+        };
+      }
+
       return null;
+    };
+
+    // 1. Priorizar socials.spotify
+    const fromSocial = parseSpotifyTarget(artist.socials?.spotify);
+    if (fromSocial) return fromSocial;
+
+    // 2. Respaldo: buscar enlace de Spotify en la discografía del artista
+    for (const disc of artist.discography || []) {
+      const fromDisc = parseSpotifyTarget(disc?.spotifyUrl);
+      if (fromDisc) return fromDisc;
     }
 
-    // Extraer de enlaces web estándar: open.spotify.com/artist/XXXXXXXXXXXXXXXXXXXXXX
-    const match = raw.match(/artist\/([a-zA-Z0-9]{22})/);
-    if (match) return match[1];
-
-    // Extraer de URIs de Spotify: spotify:artist:XXXXXXXXXXXXXXXXXXXXXX
-    const uriMatch = raw.match(/spotify:artist:([a-zA-Z0-9]{22})/);
-    if (uriMatch) return uriMatch[1];
-
-    // Si directamente se guardó el ID de 22 caracteres
-    if (/^[a-zA-Z0-9]{22}$/.test(raw)) return raw;
-
     return null;
-  }, [artist.socials?.spotify]);
+  }, [artist.socials?.spotify, artist.discography]);
 
   return (
     <div className="space-y-8">
@@ -349,8 +391,8 @@ export const ArtistProfileClient: React.FC<ArtistProfileClientProps> = ({ artist
               </div>
             )}
 
-            {/* Recuadro Oficial de Spotify: Top Canciones & Oyentes Mensuales (solo si el artista tiene link a su perfil) */}
-            {spotifyArtistId ? (
+            {/* Recuadro Oficial de Spotify: Top Canciones / Lanzamiento */}
+            {spotifyEmbed ? (
               <div className="natural-card p-4 sm:p-5 rounded-2xl border border-[#2e3039] space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -358,18 +400,26 @@ export const ArtistProfileClient: React.FC<ArtistProfileClientProps> = ({ artist
                       <Disc3 className="w-4 h-4" />
                     </div>
                     <div>
-                      <h4 className="text-xs font-bold text-[#f3f1ec]">Top Canciones en Spotify</h4>
-                      <p className="text-[10px] text-[#8c887f]">Las más escuchadas de {artist.stageName}</p>
+                      <h4 className="text-xs font-bold text-[#f3f1ec]">
+                        {spotifyEmbed.type === 'artist'
+                          ? 'Top Canciones en Spotify'
+                          : 'Escuchar en Spotify'}
+                      </h4>
+                      <p className="text-[10px] text-[#8c887f]">
+                        {spotifyEmbed.type === 'artist'
+                          ? `Las más escuchadas de ${artist.stageName}`
+                          : `Música destacada de ${artist.stageName}`}
+                      </p>
                     </div>
                   </div>
 
                   <a
-                    href={`https://open.spotify.com/artist/${spotifyArtistId}`}
+                    href={spotifyEmbed.externalUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="px-2 py-0.5 rounded-lg bg-[#1db954]/10 hover:bg-[#1db954]/20 border border-[#1db954]/30 text-[#1db954] text-[10px] font-bold flex items-center gap-1 transition-colors"
                   >
-                    <span>Perfil</span>
+                    <span>{spotifyEmbed.type === 'artist' ? 'Perfil' : 'Abrir'}</span>
                     <ExternalLink className="w-2.5 h-2.5" />
                   </a>
                 </div>
@@ -391,7 +441,7 @@ export const ArtistProfileClient: React.FC<ArtistProfileClientProps> = ({ artist
                 <div
                   id="guta-spotify-artist-slot"
                   data-guta-spotify-slot="true"
-                  data-spotify-url={`https://open.spotify.com/embed/artist/${spotifyArtistId}?utm_source=generator&theme=0`}
+                  data-spotify-url={spotifyEmbed.embedUrl}
                   data-spotify-title={`Escuchando a ${artist.stageName}`}
                   className="rounded-xl overflow-hidden bg-black/60 border border-[#2b2d38] shadow-inner h-[352px] w-full"
                 />
