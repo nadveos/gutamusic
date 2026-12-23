@@ -7,6 +7,7 @@ import {
 } from '@/lib/services/mercadopagoService';
 import { createPayPalSponsorOrder } from '@/lib/services/paypalService';
 import { getPlanBySector } from '@/lib/constants/sponsorPricing';
+import { isEmailBanned } from '@/lib/services/bannedEmailsService';
 import { AllianceSector } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
@@ -38,6 +39,16 @@ export async function POST(req: NextRequest) {
 
     const cleanEmail = String(email).trim().toLowerCase();
     const adminPb = await getServerAdminPb();
+
+    if (await isEmailBanned(cleanEmail, adminPb)) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Este correo electrónico no está habilitado para registrarse en la plataforma.',
+        },
+        { status: 403 }
+      );
+    }
 
     let sponsorUserId: string | null = null;
     let clientAuthToken: string | null = null;

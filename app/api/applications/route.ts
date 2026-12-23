@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createApplicationAndNotify } from '@/lib/services/applicationService';
+import { isEmailBanned } from '@/lib/services/bannedEmailsService';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,6 +17,17 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { success: false, error: 'El nombre artístico y el email son requeridos.' },
         { status: 400 }
+      );
+    }
+
+    const cleanEmail = (body.email || '').trim().toLowerCase();
+    if (await isEmailBanned(cleanEmail)) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Este correo electrónico no está habilitado para registrarse en la plataforma.',
+        },
+        { status: 403 }
       );
     }
 

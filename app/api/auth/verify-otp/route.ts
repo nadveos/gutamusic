@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { pb, ensureServerSuperUserAuth, POCKETBASE_URL } from '@/lib/pocketbase';
 import { verifyOtpCode } from '@/lib/services/otpService';
+import { isEmailBanned } from '@/lib/services/bannedEmailsService';
 import PocketBase from 'pocketbase';
 
 export const dynamic = 'force-dynamic';
@@ -27,6 +28,16 @@ export async function POST(req: NextRequest) {
     }
 
     const cleanEmail = email.toLowerCase().trim();
+    if (await isEmailBanned(cleanEmail)) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Este correo electrónico no está habilitado para registrarse en la plataforma.',
+        },
+        { status: 403 }
+      );
+    }
+
     const finalName = name || verification.payload?.name || 'Artista';
     const finalStageName = stageName || verification.payload?.stageName || '';
 

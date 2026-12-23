@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { generateAndSendOtp } from '@/lib/services/otpService';
+import { isEmailBanned } from '@/lib/services/bannedEmailsService';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,8 +16,19 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const cleanEmail = email.toLowerCase().trim();
+    if (await isEmailBanned(cleanEmail)) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Este correo electrónico no está habilitado para registrarse en la plataforma.',
+        },
+        { status: 403 }
+      );
+    }
+
     const otpResult = await generateAndSendOtp({
-      email: email.toLowerCase().trim(),
+      email: cleanEmail,
       name: name || 'Artista',
       stageName: stageName || '',
     });

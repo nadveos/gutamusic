@@ -11,6 +11,12 @@ import {
   sendCommunityTransparencyBroadcast,
 } from '../../../../lib/services/emailService';
 import { ensureTelegramWebhookRegistered } from '../../../../lib/services/telegramService';
+import {
+  banEmail,
+  unbanEmail,
+  getBannedEmails,
+  normalizeEmailForBan,
+} from '../../../../lib/services/bannedEmailsService';
 
 interface ReminderLogEntry {
   sentAt: string;
@@ -589,6 +595,34 @@ export async function POST(req: NextRequest) {
       });
     }
 
+    // 6b. Banear email para futuros registros
+    if (action === 'ban_email') {
+      const { email, name, reason } = body;
+      if (!email) {
+        return NextResponse.json({ success: false, error: 'Falta email' }, { status: 400 });
+      }
+      const bannedEmails = await banEmail(email, { name, reason, adminPb });
+      return NextResponse.json({
+        success: true,
+        bannedEmails,
+        message: `Email ${String(email).trim().toLowerCase()} baneado para futuros registros.`,
+      });
+    }
+
+    // 6c. Desbanear email
+    if (action === 'unban_email') {
+      const { email } = body;
+      if (!email) {
+        return NextResponse.json({ success: false, error: 'Falta email' }, { status: 400 });
+      }
+      const bannedEmails = await unbanEmail(email, adminPb);
+      return NextResponse.json({
+        success: true,
+        bannedEmails,
+        message: `Email ${String(email).trim().toLowerCase()} removido de la lista de baneados.`,
+      });
+    }
+
     // 7. Envío masivo (1 clic) del Comunicado Oficial de Transparencia y Sostenibilidad a TODOS los registrados en todas las categorías
     if (action === 'send_bulk_community_reminder') {
       const { testEmail } = body;
@@ -621,10 +655,16 @@ export async function POST(req: NextRequest) {
         { email: string; name: string; category: string }
       >();
 
+      const bannedEntries = await getBannedEmails(adminPb).catch(() => []);
+      const bannedSet = new Set(
+        bannedEntries.map((entry) => normalizeEmailForBan(entry.email))
+      );
+
       const addRecipient = (rawEmail: any, rawName: any, category: string) => {
         if (!rawEmail || typeof rawEmail !== 'string') return;
         const email = rawEmail.trim().toLowerCase();
         if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return;
+        if (bannedSet.has(normalizeEmailForBan(email))) return;
         if (!recipientMap.has(email)) {
           recipientMap.set(email, {
             email,

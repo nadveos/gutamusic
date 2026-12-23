@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { pb, ensureServerSuperUserAuth } from '@/lib/pocketbase';
 import { generateAndSendOtp } from '@/lib/services/otpService';
+import { isEmailBanned } from '@/lib/services/bannedEmailsService';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,6 +18,16 @@ export async function POST(req: NextRequest) {
     }
 
     const cleanEmail = email.toLowerCase().trim();
+    if (await isEmailBanned(cleanEmail)) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Este correo electrónico no está habilitado para registrarse en la plataforma.',
+        },
+        { status: 403 }
+      );
+    }
+
     if (password.length < 8) {
       return NextResponse.json(
         { success: false, error: 'La contraseña debe tener al menos 8 caracteres.' },

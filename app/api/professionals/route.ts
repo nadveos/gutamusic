@@ -8,6 +8,7 @@ import {
 } from '@/lib/services/professionalsService';
 import { getProfessionalCategoryInfo } from '@/lib/constants/professionalCategories';
 import { sendTelegramMessage } from '@/lib/services/telegramService';
+import { isEmailBanned } from '@/lib/services/bannedEmailsService';
 import { ProfessionalCategoryKey, ProfessionalModality } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
@@ -78,6 +79,16 @@ export async function POST(req: NextRequest) {
 
     const cleanEmail = String(email).trim().toLowerCase();
     const adminPb = await getServerAdminPb();
+
+    if (await isEmailBanned(cleanEmail, adminPb)) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Este correo electrónico no está habilitado para registrarse en la plataforma.',
+        },
+        { status: 403 }
+      );
+    }
 
     let userId = '';
     let clientAuthToken: string | null = null;
