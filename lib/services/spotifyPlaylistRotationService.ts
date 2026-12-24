@@ -23,12 +23,57 @@ const PLAYLIST_ID =
 const AI_PLAYLIST_ID =
   process.env.NEXT_PUBLIC_SPOTIFY_AI_PLAYLIST_ID || '5HNrQyuCMkysSsDhyY5yza';
 
-// ID oficial en Spotify de Raúl Domingo (Prioridad #1 fija al tope de la playlist)
+// ID oficial en Spotify de Raúl Domingo (fallback si no tuviera link en su ficha)
 const RAUL_DOMINGO_SPOTIFY_ID = '0AMd5Lv1a9CTAdLfbIkf8F';
 // Artista amigo invitado que se mantiene siempre en la rotación aunque no tenga ficha en el sitio
 const PROTECTED_FRIEND_ARTIST_NAME = 'Carlos Yoel Moreno';
 
-// Artistas 100% IA que quedan excluidos de la Playlist Oficial (tendrán su propia playlist IA)
+// Artistas excepcionales / relevantes: excluidos del filtro compacto (top histórico + último lanzamiento)
+// y rotando SIEMPRE en el Top 5 al inicio de la playlist
+const TOP_FIVE_VIP_ARTISTS: Array<{
+  key: string;
+  label: string;
+  fallbackSpotifyId?: string;
+  maxTracks: number;
+}> = [
+  {
+    key: 'raul domingo',
+    label: 'Raúl Domingo',
+    fallbackSpotifyId: RAUL_DOMINGO_SPOTIFY_ID,
+    maxTracks: 3,
+  },
+  {
+    key: 'carlos yoel moreno',
+    label: 'Carlos Yoel Moreno',
+    maxTracks: 3,
+  },
+  {
+    key: 'tupay',
+    label: 'Tupay',
+    maxTracks: 3,
+  },
+  {
+    key: 'cecilia camacho',
+    label: 'Cecilia Camacho',
+    maxTracks: 3,
+  },
+  {
+    key: 'ana rodrigo',
+    label: 'Ana Rodrigo',
+    maxTracks: 3,
+  },
+];
+
+function normalizeArtistKey(name?: string): string {
+  return String(name || '')
+    .toLowerCase()
+    .trim()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ');
+}
+
+// Artistas 100% IA históricos (fallback si aún no tienen aiLevel explícito en su ficha)
 const KNOWN_FULL_AI_ARTISTS = new Set([
   'proyect404',
   'project404',
@@ -41,23 +86,41 @@ const KNOWN_FULL_AI_ARTISTS = new Set([
   'leo girelo',
 ]);
 
-function isFullAiArtist(artist: any): boolean {
-  const explicit = artist?.aiLevel || artist?.socials?.aiLevel;
-  if (explicit === 'full_ai') return true;
-  if (explicit === 'none' || explicit === 'assisted') return false;
+function parseArtistSocials(artist: any): Record<string, any> {
+  if (!artist?.socials) return {};
+  if (typeof artist.socials === 'string') {
+    try {
+      const parsed = JSON.parse(artist.socials);
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+  return typeof artist.socials === 'object' ? artist.socials : {};
+}
+
+function getEffectiveAiLevel(artist: any): 'none' | 'assisted' | 'full_ai' {
+  const socials = parseArtistSocials(artist);
+  const candidates = [artist?.aiLevel, socials?.aiLevel]
+    .filter((v) => typeof v === 'string')
+    .map((v) => v.trim().toLowerCase());
+
+  if (candidates.includes('full_ai')) return 'full_ai';
+  if (candidates.includes('assisted')) return 'assisted';
+  if (candidates.includes('none')) return 'none';
+
   const key = String(artist?.stageName || '')
     .toLowerCase()
     .trim()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/\s+/g, ' ');
-  return KNOWN_FULL_AI_ARTISTS.has(key);
+  return KNOWN_FULL_AI_ARTISTS.has(key) ? 'full_ai' : 'none';
 }
 
 function isAiPlaylistArtist(artist: any): boolean {
-  const explicit = artist?.aiLevel || artist?.socials?.aiLevel;
-  if (explicit === 'assisted' || explicit === 'full_ai') return true;
-  return isFullAiArtist(artist);
+  const level = getEffectiveAiLevel(artist);
+  return level === 'assisted' || level === 'full_ai';
 }
 const OAUTH_SETTINGS_KEY = 'spotify_playlist_oauth';
 const ROTATION_LOG_KEY = 'spotify_playlist_rotation_log';
@@ -188,6 +251,177 @@ export async function getPlaylistOwnerAccessToken(): Promise<string | null> {
     console.error('❌ Excepción renovando token OAuth de Spotify:', err?.message);
     return null;
   }
+}
+
+function normalizeReleaseDate(dateStr?: string): string {
+  const raw = String(dateStr || '').trim();
+  if (!raw) return '0000-00-00';
+  if (/^\d{4}$/.test(raw)) return `${raw}-00-00`;
+  if (/^\d{4}-\d{2}$/.test(raw)) return `${raw}-00`;
+  return raw;
+}
+
+function normalizeTrackTitleKey(title?: string): string {
+  return String(title || '')
+    .toLowerCase()
+    .trim()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s*\([^)]*\)\s*/g, ' ')
+    .replace(/\s*-\s*(remaster|single|radio edit|version|en vivo|live).*$/i, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Obtiene el track más popular de un álbum/EP/single de Spotify.
+ * Si tiene más de un track, consulta /v1/tracks para elegir el de mayor popularity.
+ */
+async function getAlbumMostPopularTrack(
+  albumId: string,
+  token: string
+): Promise<{ uri: string; name: string } | null> {
+  try {
+    const res = await fetch(
+      `https://api.spotify.com/v1/albums/${albumId}/tracks?market=AR&limit=50`,
+      {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: 'no-store',
+      }
+    );
+    if (!res.ok) return null;
+    const data = await res.json();
+    const items = Array.isArray(data?.items) ? data.items.filter((t: any) => t?.uri) : [];
+    if (items.length === 0) return null;
+
+    if (items.length === 1) {
+      return { uri: items[0].uri, name: items[0].name || 'Track' };
+    }
+
+    const ids = items
+      .map((t: any) => t.id)
+      .filter(Boolean)
+      .slice(0, 50);
+
+    if (ids.length > 1) {
+      try {
+        const fullRes = await fetch(
+          `https://api.spotify.com/v1/tracks?ids=${ids.join(',')}&market=AR`,
+          {
+            headers: { Authorization: `Bearer ${token}` },
+            cache: 'no-store',
+          }
+        );
+        if (fullRes.ok) {
+          const fullData = await fullRes.json();
+          const fullTracks = Array.isArray(fullData?.tracks)
+            ? fullData.tracks.filter((t: any) => t?.uri)
+            : [];
+          if (fullTracks.length > 0) {
+            let best = fullTracks[0];
+            for (const tr of fullTracks) {
+              if ((Number(tr.popularity) || 0) > (Number(best.popularity) || 0)) {
+                best = tr;
+              }
+            }
+            return { uri: best.uri, name: best.name || 'Track' };
+          }
+        }
+      } catch {}
+    }
+
+    return { uri: items[0].uri, name: items[0].name || 'Track' };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Selección curada para "Top Artistas Emergentes":
+ * 1. Top Track histórico #1 del artista (canción más escuchada según Spotify top-tracks).
+ * 2. Top Track de su último lanzamiento (single, EP o álbum más reciente por release_date).
+ * Si ambos coinciden (misma URI o mismo título normalizado), devuelve SOLO el Top Track histórico (1 canción).
+ */
+async function getArtistHistoricAndLatestTrackUris(
+  artistId: string,
+  token: string
+): Promise<{ uris: string[]; artistName: string; trackTitles: string[] }> {
+  const uris: string[] = [];
+  const trackTitles: string[] = [];
+  let artistName = '';
+  let historicTrack: { uri: string; name: string } | null = null;
+
+  // 1. Top Track histórico (#1 más escuchado)
+  try {
+    const res = await fetch(
+      `https://api.spotify.com/v1/artists/${artistId}/top-tracks?market=AR`,
+      {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: 'no-store',
+      }
+    );
+    if (res.ok) {
+      const data = await res.json();
+      const tracks = Array.isArray(data?.tracks) ? data.tracks : [];
+      const top = tracks.find((t: any) => t?.uri);
+      if (top) {
+        historicTrack = { uri: top.uri, name: top.name || 'Track' };
+        uris.push(top.uri);
+        trackTitles.push(historicTrack.name);
+        if (top.artists?.[0]?.name) {
+          artistName = top.artists[0].name;
+        }
+      }
+    }
+  } catch {}
+
+  // 2. Top Track del último lanzamiento (single o álbum/EP más reciente)
+  try {
+    const albumsRes = await fetch(
+      `https://api.spotify.com/v1/artists/${artistId}/albums?include_groups=single,album&market=AR&limit=10`,
+      {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: 'no-store',
+      }
+    );
+    if (albumsRes.ok) {
+      const albumsData = await albumsRes.json();
+      const albums = Array.isArray(albumsData?.items)
+        ? albumsData.items.filter((a: any) => a?.id)
+        : [];
+
+      if (albums.length > 0) {
+        albums.sort((a: any, b: any) =>
+          normalizeReleaseDate(b.release_date).localeCompare(
+            normalizeReleaseDate(a.release_date)
+          )
+        );
+        const latestRelease = albums[0];
+        const latestTop = await getAlbumMostPopularTrack(latestRelease.id, token);
+
+        if (latestTop?.uri) {
+          const sameUri = uris.includes(latestTop.uri);
+          const sameTitle =
+            Boolean(historicTrack?.name) &&
+            normalizeTrackTitleKey(latestTop.name) ===
+              normalizeTrackTitleKey(historicTrack?.name);
+
+          if (!sameUri && !sameTitle) {
+            uris.push(latestTop.uri);
+            trackTitles.push(latestTop.name);
+          }
+        }
+      }
+    }
+  } catch {}
+
+  // 3. Fallback si el artista solo figura en colaboraciones (appears_on) y no devolvió nada arriba
+  if (uris.length === 0) {
+    const fallback = await getArtistTopTrackUris(artistId, token, 1);
+    return fallback;
+  }
+
+  return { uris, artistName, trackTitles };
 }
 
 /**
@@ -410,68 +644,124 @@ export async function rotateOfficialSpotifyPlaylist(): Promise<PlaylistRotationS
     }
 
     // 2. Obtener todos los artistas aprobados del sitio GUTA MÚSICA
+    // Exclusión estricta: ningún artista declarado 'assisted' (IA Asistida) ni 'full_ai' (100% IA)
+    // puede entrar en la Playlist Oficial "Top Artistas Emergentes"; van únicamente a la Playlist IA.
     const allArtists = await pb.collection('artists').getFullList<any>({
       requestKey: null,
     });
+    const isPublishedOrApproved = (a: any) =>
+      !a.status || a.status === 'approved' || a.status === 'published';
+
     const approvedArtists = allArtists.filter(
-      (a) =>
-        (!a.status || a.status === 'approved' || a.status === 'published') &&
-        !isFullAiArtist(a)
+      (a) => isPublishedOrApproved(a) && !isAiPlaylistArtist(a)
     );
-    const fullAiArtists = allArtists.filter(
-      (a) =>
-        (!a.status || a.status === 'approved' || a.status === 'published') &&
-        isAiPlaylistArtist(a)
+    const aiPlaylistArtists = allArtists.filter(
+      (a) => isPublishedOrApproved(a) && isAiPlaylistArtist(a)
     );
 
-    // 3. PRIORIDAD #1: Raúl Domingo siempre encabezando la playlist
-    const raulUris: string[] = [];
-    const raulRecord = approvedArtists.find((a) =>
-      String(a.stageName || '')
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .includes('raul domingo')
-    );
+    // 3. TOP 5 VIP (Artistas excepcionales excluidos del filtro compacto: rotan siempre en el Top 5)
+    interface ArtistTrackBucket {
+      artistName: string;
+      uris: string[];
+      vipKey?: string;
+    }
 
-    const raulArtistId =
-      (raulRecord?.socials?.spotify && extractSpotifyArtistId(raulRecord.socials.spotify)) ||
-      RAUL_DOMINGO_SPOTIFY_ID;
+    const vipArtistIds = new Set<string>();
+    const vipBuckets: ArtistTrackBucket[] = [];
+    let raulDomingoTracksCount = 0;
+    let carlosYoelTracksCount = 0;
 
-    if (readToken) {
-      const raulTop = await getArtistTopTrackUris(raulArtistId, readToken, 3);
-      for (const u of raulTop.uris) {
-        if (!raulUris.includes(u)) raulUris.push(u);
+    for (const vip of TOP_FIVE_VIP_ARTISTS) {
+      const record = approvedArtists.find((a) => {
+        const k = normalizeArtistKey(a.stageName);
+        return k === vip.key || k.includes(vip.key);
+      });
+
+      if (record?.id) {
+        vipArtistIds.add(record.id);
       }
 
-      // También revisar su discografía cargada en PocketBase (ej. EP "Amor en el viento")
-      if (raulRecord && Array.isArray(raulRecord.discography)) {
-        for (const disc of raulRecord.discography) {
-          const albId = extractSpotifyAlbumId(disc?.spotifyUrl || '');
-          const trkId = extractSpotifyTrackId(disc?.spotifyUrl || '');
-          if (trkId) {
-            const uri = `spotify:track:${trkId}`;
-            if (!raulUris.includes(uri)) raulUris.push(uri);
-          } else if (albId && raulUris.length < 3) {
-            const albTracks = await getAlbumTrackUris(albId, readToken, 2);
+      const vipUris: string[] = [];
+      const spUrl = (parseArtistSocials(record)?.spotify || '').trim();
+      const artistId =
+        extractSpotifyArtistId(spUrl) || vip.fallbackSpotifyId || '';
+      const albumIdFromSocial = extractSpotifyAlbumId(spUrl);
+      const trackIdFromSocial = extractSpotifyTrackId(spUrl);
+
+      if (trackIdFromSocial) {
+        vipUris.push(`spotify:track:${trackIdFromSocial}`);
+      } else if (artistId && readToken) {
+        const top = await getArtistTopTrackUris(artistId, readToken, vip.maxTracks);
+        for (const u of top.uris) {
+          if (!vipUris.includes(u)) vipUris.push(u);
+        }
+      } else if (albumIdFromSocial && readToken) {
+        const alb = await getAlbumTrackUris(albumIdFromSocial, readToken, vip.maxTracks);
+        for (const u of alb.uris) {
+          if (!vipUris.includes(u)) vipUris.push(u);
+        }
+      }
+
+      // Complementar con discografía cargada en PocketBase si aún no alcanzó maxTracks
+      if (record && Array.isArray(record.discography) && readToken && vipUris.length < vip.maxTracks) {
+        for (const disc of record.discography) {
+          if (vipUris.length >= vip.maxTracks) break;
+          const dUrl = disc?.spotifyUrl || '';
+          const dTrk = extractSpotifyTrackId(dUrl);
+          const dAlb = extractSpotifyAlbumId(dUrl);
+          const dArt = extractSpotifyArtistId(dUrl);
+          if (dTrk) {
+            const uri = `spotify:track:${dTrk}`;
+            if (!vipUris.includes(uri)) vipUris.push(uri);
+          } else if (dAlb) {
+            const albTracks = await getAlbumTrackUris(dAlb, readToken, vip.maxTracks - vipUris.length);
             for (const u of albTracks.uris) {
-              if (!raulUris.includes(u)) raulUris.push(u);
+              if (!vipUris.includes(u) && vipUris.length < vip.maxTracks) vipUris.push(u);
+            }
+          } else if (dArt) {
+            const top = await getArtistTopTrackUris(dArt, readToken, vip.maxTracks - vipUris.length);
+            for (const u of top.uris) {
+              if (!vipUris.includes(u) && vipUris.length < vip.maxTracks) vipUris.push(u);
             }
           }
         }
       }
+
+      // Fallback para Carlos Yoel Moreno desde tracks actuales de la playlist o búsqueda en Spotify
+      if (vip.key === 'carlos yoel moreno' && vipUris.length === 0 && currentFriendUris.length > 0) {
+        for (const u of currentFriendUris.slice(0, vip.maxTracks)) {
+          if (!vipUris.includes(u)) vipUris.push(u);
+        }
+      }
+
+      // Fallback general por nombre en Spotify si un VIP no tenía link cargado
+      if (vipUris.length === 0 && readToken) {
+        const found = await searchSpotifyArtist(record?.stageName || vip.label).catch(() => null);
+        if (found?.id) {
+          const top = await getArtistTopTrackUris(found.id, readToken, vip.maxTracks);
+          for (const u of top.uris) {
+            if (!vipUris.includes(u)) vipUris.push(u);
+          }
+        }
+      }
+
+      if (vip.key === 'raul domingo') raulDomingoTracksCount = vipUris.length;
+      if (vip.key === 'carlos yoel moreno') carlosYoelTracksCount = vipUris.length;
+
+      if (vipUris.length > 0) {
+        vipBuckets.push({
+          artistName: record?.stageName || vip.label,
+          uris: vipUris.slice(0, vip.maxTracks),
+          vipKey: vip.key,
+        });
+      }
     }
 
-    // 4. Recolectar tracks de todos los demás artistas registrados en GUTA con Spotify
-    interface ArtistTrackBucket {
-      artistName: string;
-      uris: string[];
-    }
-
+    // 4. Recolectar tracks de los demás artistas emergentes (filtro compacto: Top Track histórico + Top Track último lanzamiento)
     const otherArtistBuckets: ArtistTrackBucket[] = [];
 
     for (const art of approvedArtists) {
-      if (raulRecord && art.id === raulRecord.id) continue;
+      if (vipArtistIds.has(art.id)) continue;
 
       const spUrl = (art.socials?.spotify || '').trim();
       const artistId = extractSpotifyArtistId(spUrl);
@@ -483,14 +773,14 @@ export async function rotateOfficialSpotifyPlaylist(): Promise<PlaylistRotationS
       if (trackIdFromSocial) {
         bucketUris.push(`spotify:track:${trackIdFromSocial}`);
       } else if (artistId && readToken) {
-        const top = await getArtistTopTrackUris(artistId, readToken, 2);
-        for (const u of top.uris) {
+        const curated = await getArtistHistoricAndLatestTrackUris(artistId, readToken);
+        for (const u of curated.uris) {
           if (!bucketUris.includes(u)) bucketUris.push(u);
         }
       } else if (albumIdFromSocial && readToken) {
-        const alb = await getAlbumTrackUris(albumIdFromSocial, readToken, 2);
-        for (const u of alb.uris) {
-          if (!bucketUris.includes(u)) bucketUris.push(u);
+        const albTop = await getAlbumMostPopularTrack(albumIdFromSocial, readToken);
+        if (albTop?.uri && !bucketUris.includes(albTop.uri)) {
+          bucketUris.push(albTop.uri);
         }
       }
 
@@ -506,13 +796,13 @@ export async function rotateOfficialSpotifyPlaylist(): Promise<PlaylistRotationS
             const u = `spotify:track:${dTrk}`;
             if (!bucketUris.includes(u)) bucketUris.push(u);
           } else if (dAlb) {
-            const alb = await getAlbumTrackUris(dAlb, readToken, 2);
-            for (const u of alb.uris) {
-              if (!bucketUris.includes(u)) bucketUris.push(u);
+            const albTop = await getAlbumMostPopularTrack(dAlb, readToken);
+            if (albTop?.uri && !bucketUris.includes(albTop.uri)) {
+              bucketUris.push(albTop.uri);
             }
           } else if (dArt) {
-            const top = await getArtistTopTrackUris(dArt, readToken, 2);
-            for (const u of top.uris) {
+            const curated = await getArtistHistoricAndLatestTrackUris(dArt, readToken);
+            for (const u of curated.uris) {
               if (!bucketUris.includes(u)) bucketUris.push(u);
             }
           }
@@ -527,15 +817,7 @@ export async function rotateOfficialSpotifyPlaylist(): Promise<PlaylistRotationS
       }
     }
 
-    // Agregar el bucket protegido de Carlos Yoel Moreno dentro del bloque rotativo
-    if (currentFriendUris.length > 0) {
-      otherArtistBuckets.push({
-        artistName: `${PROTECTED_FRIEND_ARTIST_NAME} (Invitado)`,
-        uris: currentFriendUris.slice(0, 2),
-      });
-    }
-
-    // 5. Rotar el orden de los artistas registrados (desplazamiento circular + intercalado round-robin)
+    // 5. Rotar el orden tanto del Top 5 VIP como del resto de los artistas registrados
     let rotationStep = 0;
     try {
       const prevRec = await pb
@@ -545,6 +827,14 @@ export async function rotateOfficialSpotifyPlaylist(): Promise<PlaylistRotationS
         typeof prevRec?.data === 'string' ? JSON.parse(prevRec.data) : prevRec?.data;
       rotationStep = (Number(prevData?.rotationStep) || 0) + 1;
     } catch {}
+
+    const rotatedVipBuckets: ArtistTrackBucket[] = [];
+    if (vipBuckets.length > 0) {
+      const vipOffset = rotationStep % vipBuckets.length;
+      for (let i = 0; i < vipBuckets.length; i++) {
+        rotatedVipBuckets.push(vipBuckets[(i + vipOffset) % vipBuckets.length]);
+      }
+    }
 
     const count = otherArtistBuckets.length;
     const rotatedBuckets: ArtistTrackBucket[] = [];
@@ -556,23 +846,44 @@ export async function rotateOfficialSpotifyPlaylist(): Promise<PlaylistRotationS
     }
 
     // Construir lista final de URIs:
-    // Primero Raúl Domingo al tope (#1), luego 1er tema de cada artista rotado, luego 2do tema de cada artista rotado
+    // - Posiciones #1 a #5: Ronda 1 del Top 5 VIP (Raúl Domingo, Carlos Yoel Moreno, Tupay, Cecilia Camacho, Ana Rodrigo rotando)
+    // - Ronda 1 de Emergentes: Top Track histórico de cada artista emergente rotado
+    // - Ronda 2 de Top 5 VIP: Segundo tema de cada artista VIP
+    // - Ronda 2 de Emergentes: Top Track del último lanzamiento (solo si difiere del histórico)
+    // - Ronda 3 de Top 5 VIP: Tercer tema de cada artista VIP (si tiene)
     const finalUris: string[] = [];
-    for (const u of raulUris) {
-      if (!finalUris.includes(u)) finalUris.push(u);
+
+    for (const v of rotatedVipBuckets) {
+      if (v.uris[0] && !finalUris.includes(v.uris[0])) {
+        finalUris.push(v.uris[0]);
+      }
     }
 
-    // Ronda 1: Tema principal de cada banda en el nuevo orden rotado
+    // Ronda 1: Tema principal histórico de cada artista emergente en el nuevo orden rotado
     for (const b of rotatedBuckets) {
       if (b.uris[0] && !finalUris.includes(b.uris[0])) {
         finalUris.push(b.uris[0]);
       }
     }
 
-    // Ronda 2: Segundo tema de cada banda
+    // Ronda 2 VIP: Segundo tema de los artistas excepcionales
+    for (const v of rotatedVipBuckets) {
+      if (v.uris[1] && !finalUris.includes(v.uris[1])) {
+        finalUris.push(v.uris[1]);
+      }
+    }
+
+    // Ronda 2 Emergentes: Top Track del último lanzamiento (si difiere del histórico)
     for (const b of rotatedBuckets) {
       if (b.uris[1] && !finalUris.includes(b.uris[1])) {
         finalUris.push(b.uris[1]);
+      }
+    }
+
+    // Ronda 3 VIP: Tercer tema de los artistas excepcionales
+    for (const v of rotatedVipBuckets) {
+      if (v.uris[2] && !finalUris.includes(v.uris[2])) {
+        finalUris.push(v.uris[2]);
       }
     }
 
@@ -619,7 +930,7 @@ export async function rotateOfficialSpotifyPlaylist(): Promise<PlaylistRotationS
     let aiPlaylistError: string | undefined;
     try {
       const aiUris: string[] = [];
-      for (const art of fullAiArtists) {
+      for (const art of aiPlaylistArtists) {
         const spUrl = (art.socials?.spotify || '').trim();
         const artistId = extractSpotifyArtistId(spUrl);
         const albumIdFromSocial = extractSpotifyAlbumId(spUrl);
@@ -704,7 +1015,7 @@ export async function rotateOfficialSpotifyPlaylist(): Promise<PlaylistRotationS
           console.warn('⚠️ No se pudo actualizar Playlist Música IA:', aiPutRes.status, errTxt);
         }
       } else {
-        aiPlaylistError = `No se encontraron tracks en Spotify para los ${fullAiArtists.length} artistas IA.`;
+        aiPlaylistError = `No se encontraron tracks en Spotify para los ${aiPlaylistArtists.length} artistas IA.`;
       }
     } catch (aiErr: any) {
       aiPlaylistError = aiErr?.message || 'Error desconocido sincronizando Playlist IA';
@@ -712,7 +1023,7 @@ export async function rotateOfficialSpotifyPlaylist(): Promise<PlaylistRotationS
     }
 
     const artistsIncluded = [
-      ...(raulUris.length > 0 ? ['Raúl Domingo (#1 Prioridad)'] : []),
+      ...rotatedVipBuckets.map((v, idx) => `${v.artistName} (Top #${idx + 1})`),
       ...rotatedBuckets.map((b) => b.artistName),
     ];
 
@@ -720,8 +1031,8 @@ export async function rotateOfficialSpotifyPlaylist(): Promise<PlaylistRotationS
       success: true,
       rotatedAt: new Date().toISOString(),
       totalTracks: cappedUris.length,
-      raulDomingoTracks: raulUris.length,
-      carlosYoelTracks: currentFriendUris.length,
+      raulDomingoTracks: raulDomingoTracksCount,
+      carlosYoelTracks: carlosYoelTracksCount,
       rotatedArtistsCount: artistsIncluded.length,
       artistsIncluded,
       aiPlaylistTracks,
